@@ -3,7 +3,7 @@
 	"id": "map-plus-plus",
 	"version": "${version}",
 	"name": "Map++",
-	"description": "Adds dedicated map and compass inventory slots with a minimap HUD",
+	"description": "Slots of their own for a map and a compass, and the slotted map drawn as a minimap",
 	"authors": [
 		"justfatlard"
 	],
