@@ -94,8 +94,9 @@ public final class Showcase implements FabricClientGameTest {
 		context.getInput().pressKey(options -> options.keyToggleGui);
 
 		// The ground comes off the chunks as they are stored, so a world this young has to be told
-		// to write them before there is anything to read.
-		server.runCommand("save-all flush");
+		// to write them before there is anything to read. Called directly, as save-all flush does:
+		// the command is a dedicated server's, and a singleplayer world answers it with nothing.
+		server.runOnServer(s -> s.saveEverything(true, true, true));
 
 		BlockPos plinth = server.computeOnServer(s -> {
 			ServerLevel level = s.overworld();
