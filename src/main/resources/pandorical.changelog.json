@@ -3,6 +3,11 @@
 		"Maps and compasses get slots of their own on the inventory screen, and a map sitting in its slot draws itself as a minimap in the corner while your hands stay free."
 	],
 	"versions": {
+		"1.0.12": [
+			"Describes itself in one short line of what it adds.",
+			"Builds against Fabric API 0.168.0 and Loader 0.20.1, the suite's pin.",
+			"The build names a missing minedew-fishing checkout instead of failing on a missing package."
+		],
 		"1.0.11": [
 			"A mod menu icon: the minimap as the HUD draws it, a village, woods and a beach in map colours round the white player arrow, a compass over its corner."
 		],
