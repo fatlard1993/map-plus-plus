@@ -1,5 +1,6 @@
 {
   "demo": {
+    "guide": { "name": "Cartographer", "disguise": "minecraft:villager" },
     "name": "Map++",
     "icon": "minecraft:filled_map",
     "about": [
