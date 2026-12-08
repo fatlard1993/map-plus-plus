@@ -9,7 +9,6 @@ import justfatlard.pandorical.api.MapTerrain;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.core.QuartPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
@@ -422,7 +421,7 @@ final class MapGround {
 		@Override
 		void fromMemory(int pixel, ChunkAccess chunk) {
 			stack(pixel, y -> chunk.getBlockState(at.set(columnX(pixel), y, columnZ(pixel))),
-				y -> chunk.getNoiseBiome(QuartPos.fromBlock(columnX(pixel)), QuartPos.fromBlock(y), QuartPos.fromBlock(columnZ(pixel))));
+				y -> chunk.getBiome(columnX(pixel), y, columnZ(pixel)));
 		}
 
 		@Override
@@ -432,7 +431,7 @@ final class MapGround {
 			int x = columnX(pixel) & 15, z = columnZ(pixel) & 15;
 			stack(pixel, y -> blockIn(sections, x, y, z), y -> {
 				LevelChunkSection section = sections.get(y >> 4);
-				return section == null ? null : section.getNoiseBiome(x >> 2, (y & 15) >> 2, z >> 2);
+				return section == null ? null : section.getBiome(x, y & 15, z);
 			});
 		}
 

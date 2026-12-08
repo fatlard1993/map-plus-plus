@@ -9,7 +9,7 @@ import net.minecraft.world.item.Items;
 
 public class CompassSlot extends Slot {
 	public CompassSlot(Container container, int index, int x, int y) {
-		super(container, index, x, y);
+		super(container, index, x, y, Slot.Section.INPUT);
 	}
 
 	@Override
