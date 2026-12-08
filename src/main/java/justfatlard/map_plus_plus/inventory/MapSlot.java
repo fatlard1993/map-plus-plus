@@ -8,7 +8,7 @@ import net.minecraft.core.component.DataComponents;
 
 public class MapSlot extends Slot {
 	public MapSlot(Container container, int index, int x, int y) {
-		super(container, index, x, y);
+		super(container, index, x, y, Slot.Section.INPUT);
 	}
 
 	@Override
