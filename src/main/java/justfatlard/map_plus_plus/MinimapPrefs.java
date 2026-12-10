@@ -26,6 +26,7 @@ public final class MinimapPrefs {
 	private static SettingsApi.Setting<Boolean> hostile;
 	private static SettingsApi.Setting<Boolean> passive;
 	private static SettingsApi.Setting<String> radarWithMap;
+	private static SettingsApi.Setting<Boolean> sounds;
 
 	/** Declare the settings, once, after the config file has been read for the defaults. */
 	public static void register() {
@@ -58,6 +59,9 @@ public final class MinimapPrefs {
 		placements.put("beside", "Side by side");
 		radarWithMap = group.choice("radarWithMap", "Radar with a map", placements, "stacked")
 			.describe("Where a Mob Sight or Block Magnet radar sits when a map is in the corner too")
+			.onChange(MinimapPrefs::changed);
+		sounds = group.toggle("radarSounds", "Sounds on the radar", true)
+			.describe("A brief ring where something nearby made a noise, coloured by what made it")
 			.onChange(MinimapPrefs::changed);
 	}
 
@@ -97,5 +101,10 @@ public final class MinimapPrefs {
 	/** The radar beside a minimap rather than stacked past it, along the screen edge. */
 	public static boolean radarBeside(ServerPlayer player) {
 		return radarWithMap != null && "beside".equals(radarWithMap.get(player));
+	}
+
+	/** Rings on the radar where something was just heard. */
+	public static boolean sounds(ServerPlayer player) {
+		return sounds == null || sounds.get(player);
 	}
 }

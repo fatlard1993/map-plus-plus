@@ -80,6 +80,7 @@ public final class MapRelief {
 			frames.clear();
 			rising.clear();
 			MapGround.forgetAll();
+			SoundMarks.forgetAll();
 		});
 		MapTable.register();
 	}

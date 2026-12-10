@@ -3,6 +3,8 @@ package justfatlard.map_plus_plus.gametest;
 import justfatlard.map_plus_plus.Main;
 import justfatlard.map_plus_plus.inventory.MapPlusPlusInventory;
 import justfatlard.pandorical.api.PandoricalApi;
+import justfatlard.pandorical.api.ComponentType;
+import justfatlard.pandorical.client.component.AbstractComponent;
 import justfatlard.pandorical.client.hud.HudManager;
 import justfatlard.pandorical.client.hud.HudOverlay;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -11,6 +13,8 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerConnection;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.EnchantmentTags;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -18,14 +22,18 @@ import net.minecraft.world.item.MapItem;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.EnchantmentInstance;
 
+import java.lang.reflect.Field;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.stream.StreamSupport;
 
 /**
  * A Block Magnet compass draws the radar, even before it has taken anything up, and keeps drawing
  * it when a map joins it in the corner, moved out of the map's way rather than hidden under it.
- * And the enchanting table offers both compass enchantments.
+ * A sound nearby is a ring on it for a moment, and the player's own is not. And the enchanting
+ * table offers both compass enchantments.
  */
 public final class RadarBesideMap implements FabricClientGameTest {
 	private static final String MINIMAP = "map-plus-plus:minimap";
@@ -62,6 +70,24 @@ public final class RadarBesideMap implements FabricClientGameTest {
 			check(overlay(NEEDLE) == null, "an unused magnet drew the plain needle as well as the radar");
 			check(overlay(RADAR).offsetY == padding, "alone, the radar is not in the corner: " + overlay(RADAR).offsetY);
 
+			// A groan six blocks west is a red ring there; the player's own burp six blocks east is
+			// nothing, as their own client already played it to them.
+			double playerX = server.computeOnServer(s -> {
+				var player = connection.getServerPlayer();
+				player.level().playSound(player, player.getX() + 6, player.getY(), player.getZ(),
+					SoundEvents.PLAYER_BURP, SoundSource.PLAYERS, 1f, 1f);
+				player.level().playSound(null, player.getX() - 6, player.getY(), player.getZ(),
+					SoundEvents.ZOMBIE_AMBIENT, SoundSource.HOSTILE, 1f, 1f);
+				return player.getX();
+			});
+			context.waitFor(client -> !marks(0xFF3333).isEmpty());
+			List<double[]> groan = context.computeOnClient(client -> marks(0xFF3333));
+			check(groan.size() >= 4, "the sound is a dot, not a ring: " + groan.size() + " points");
+			double ringX = groan.stream().mapToDouble(p -> p[0]).average().orElse(0);
+			check(Math.abs(ringX - (playerX - 6)) < 1.5, "the ring is not where the sound was: " + ringX + " for " + (playerX - 6));
+			check(context.computeOnClient(client -> marks(0x3399FF)).isEmpty(), "the player's own sound was marked on their radar");
+			context.waitFor(client -> marks(0xFF3333).isEmpty());
+
 			server.runOnServer(s -> {
 				var player = connection.getServerPlayer();
 				ItemStack map = MapItem.create(s.overworld(), player.getBlockX(), player.getBlockZ(), (byte) 0, true, false);
@@ -89,6 +115,31 @@ public final class RadarBesideMap implements FabricClientGameTest {
 			return results.stream().map(r -> r.enchantment().unwrapKey().map(k -> k.identifier().toString()).orElse("?"))
 				.collect(Collectors.joining(","));
 		});
+	}
+
+	/** The radar's sound-mark points of one colour, as x and z, read from what the server pushed. */
+	private static List<double[]> marks(int rgb) {
+		HudOverlay radar = overlay(RADAR);
+		if (radar == null) return List.of();
+		String blips;
+		try {
+			Field props = AbstractComponent.class.getDeclaredField("props");
+			props.setAccessible(true);
+			@SuppressWarnings("unchecked")
+			Map<String, String> values = (Map<String, String>) props.get(radar.componentIndex.get("radar"));
+			blips = values.getOrDefault(ComponentType.PROP_RADAR_BLIPS, "");
+		} catch (ReflectiveOperationException e) {
+			throw new AssertionError("cannot read the radar's blips", e);
+		}
+		List<double[]> out = new ArrayList<>();
+		if (blips.isEmpty()) return out;
+		for (String entry : blips.split(";")) {
+			String[] parts = entry.split(",");
+			if (parts.length < 6 || !parts[0].equals("-1")) continue;
+			if ((Integer.parseInt(parts[4]) & 0xFFFFFF) != rgb) continue;
+			out.add(new double[] {Double.parseDouble(parts[1]), Double.parseDouble(parts[3])});
+		}
+		return out;
 	}
 
 	private static HudOverlay overlay(String id) {
