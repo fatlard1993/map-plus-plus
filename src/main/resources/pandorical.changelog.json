@@ -3,6 +3,9 @@
 		"Maps and compasses get slots of their own on the inventory screen, and a map sitting in its slot draws itself as a minimap in the corner while your hands stay free."
 	],
 	"versions": {
+		"1.0.15": [
+			"Sounds nearby show on the compass radar for a moment as small rings, coloured by what made them, and can be turned off in the Map++ settings."
+		],
 		"1.0.14": [
 			"Runs on Minecraft 26.4, and builds against Fabric API 0.169.2 and Loader 0.20.1, the suite's pin."
 		],
