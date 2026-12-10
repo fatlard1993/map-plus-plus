@@ -748,6 +748,10 @@ public class MapEquipHandler {
 			String blocks = blockBlips(player);
 			blips = blips.isEmpty() ? blocks : blocks.isEmpty() ? blips : blips + ";" + blocks;
 		}
+		if (MinimapPrefs.sounds(player)) {
+			String heard = soundBlips(player);
+			blips = blips.isEmpty() ? heard : heard.isEmpty() ? blips : blips + ";" + heard;
+		}
 		RadarState now = new RadarState(blips, label, targetX, targetZ, offsetX, offsetY);
 		if (now.equals(last)) return;
 		radarShown.put(playerId, now);
@@ -856,6 +860,46 @@ public class MapEquipHandler {
 				.append(',').append(BlockMagnet.colourOf(seen.kind())).append(',').append(1);
 		}
 		return out.toString();
+	}
+
+	/** Points on a sound's ring. Eight two-pixel dots read as a ring at any size the radar draws one. */
+	private static final int RING_POINTS = 8;
+
+	/**
+	 * What was just heard nearby, each as a small ring rather than a dot, so a noise is never taken for
+	 * a mob: it opens out and fades over the two seconds it stays, coloured by what made it. Built of
+	 * the smallest blips, each going by an id no entity has so the radar keeps it where it was put; the
+	 * radar dims it, as it does a mob, when it was well above or below.
+	 */
+	private static String soundBlips(ServerPlayer player) {
+		List<SoundMarks.Heard> heard = SoundMarks.heardBy(player, RADAR_RANGE, RADAR_HEIGHT);
+		if (heard.isEmpty()) return "";
+		int now = player.level().getServer().getTickCount();
+		StringBuilder out = new StringBuilder();
+		for (SoundMarks.Heard sound : heard) {
+			float age = Math.clamp((now - sound.tick()) / (float) SoundMarks.LASTS_TICKS, 0f, 1f);
+			int alpha = Math.round(255 * (1f - age * 0.8f));
+			int colour = (alpha << 24) | (SoundMarks.colourOf(sound.source()) & 0x00FFFFFF);
+			// In blocks; the radar is a little under a pixel to the block.
+			double radius = 3.0 + 2.0 * age;
+			for (int i = 0; i < RING_POINTS; i++) {
+				double a = Math.PI * 2 * i / RING_POINTS;
+				if (out.length() > 0) out.append(';');
+				out.append(-1).append(',');
+				appendTenths(out, sound.x() + Math.cos(a) * radius);
+				out.append(',');
+				appendTenths(out, sound.y());
+				out.append(',');
+				appendTenths(out, sound.z() + Math.sin(a) * radius);
+				out.append(',').append(colour).append(',').append(1);
+			}
+		}
+		return out.toString();
+	}
+
+	/** Whether anyone has a radar up, and so whether sounds are worth keeping at all. */
+	public static boolean anyRadar() {
+		return !radarShown.isEmpty();
 	}
 
 	/** The same blocks as minimap dots, where they fall on the map. */
