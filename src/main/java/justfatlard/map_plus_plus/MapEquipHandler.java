@@ -879,9 +879,9 @@ public class MapEquipHandler {
 		for (SoundMarks.Heard sound : heard) {
 			float age = Math.clamp((now - sound.tick()) / (float) SoundMarks.LASTS_TICKS, 0f, 1f);
 			int alpha = Math.round(255 * (1f - age * 0.8f));
-			int colour = (alpha << 24) | (SoundMarks.colourOf(sound.source()) & 0x00FFFFFF);
+			int colour = (alpha << 24) | (sound.colour() & 0x00FFFFFF);
 			// In blocks; the radar is a little under a pixel to the block.
-			double radius = 3.0 + 2.0 * age;
+			double radius = sound.big() ? 5.0 + 3.0 * age : 3.0 + 2.0 * age;
 			for (int i = 0; i < RING_POINTS; i++) {
 				double a = Math.PI * 2 * i / RING_POINTS;
 				if (out.length() > 0) out.append(';');
