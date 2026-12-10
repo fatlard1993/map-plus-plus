@@ -12,7 +12,13 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerConnection;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LevelEvent;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.EnchantmentTags;
@@ -32,7 +38,8 @@ import java.util.stream.StreamSupport;
 /**
  * A Block Magnet compass draws the radar, even before it has taken anything up, and keeps drawing
  * it when a map joins it in the corner, moved out of the map's way rather than hidden under it.
- * A sound nearby is a ring on it for a moment, and the player's own is not. And the enchanting
+ * A sound nearby is a ring on it for a moment, a block breaking and an explosion included, and the
+ * player's own is not. And the enchanting
  * table offers both compass enchantments.
  */
 public final class RadarBesideMap implements FabricClientGameTest {
@@ -87,6 +94,34 @@ public final class RadarBesideMap implements FabricClientGameTest {
 			check(Math.abs(ringX - (playerX - 6)) < 1.5, "the ring is not where the sound was: " + ringX + " for " + (playerX - 6));
 			check(context.computeOnClient(client -> marks(0x3399FF)).isEmpty(), "the player's own sound was marked on their radar");
 			context.waitFor(client -> marks(0xFF3333).isEmpty());
+
+			// A block broken eight blocks south by nobody in particular is a yellow ring there; the
+			// player's own break eight blocks north is not. An explosion ten blocks east is an orange one.
+			double[] at = server.computeOnServer(s -> {
+				var player = connection.getServerPlayer();
+				var level = player.level();
+				BlockPos theirs = player.blockPosition().south(8), mine = player.blockPosition().north(8);
+				BlockState stone = Blocks.STONE.defaultBlockState();
+				level.setBlock(theirs, stone, Block.UPDATE_ALL);
+				level.setBlock(mine, stone, Block.UPDATE_ALL);
+				level.levelEvent(player, LevelEvent.PARTICLES_AND_SOUND_DESTROY_BLOCK, mine, Block.getId(stone));
+				level.removeBlock(mine, false);
+				level.destroyBlock(theirs, false);
+				level.explode(null, player.getX() + 10, player.getY(), player.getZ(), 1f, Level.ExplosionInteraction.NONE);
+				return new double[] {theirs.getX() + 0.5, theirs.getZ() + 0.5, mine.getX() + 0.5, mine.getZ() + 0.5,
+					player.getX() + 10, player.getZ()};
+			});
+			context.waitFor(client -> !marks(0xFFDD33).isEmpty() && !marks(0xFF8800).isEmpty());
+			List<double[]> broken = context.computeOnClient(client -> marks(0xFFDD33));
+			for (double[] point : broken) {
+				check(Math.hypot(point[0] - at[2], point[1] - at[3]) > 6, "the player's own block break was marked on their radar");
+				check(Math.hypot(point[0] - at[0], point[1] - at[1]) < 6, "a yellow mark is not where the block broke: " + point[0] + ", " + point[1]);
+			}
+			List<double[]> boom = context.computeOnClient(client -> marks(0xFF8800));
+			double boomX = boom.stream().mapToDouble(p -> p[0]).average().orElse(0);
+			double boomZ = boom.stream().mapToDouble(p -> p[1]).average().orElse(0);
+			check(Math.hypot(boomX - at[4], boomZ - at[5]) < 1.5, "the explosion's ring is not where it went off: " + boomX + ", " + boomZ);
+			context.waitFor(client -> marks(0xFFDD33).isEmpty() && marks(0xFF8800).isEmpty());
 
 			server.runOnServer(s -> {
 				var player = connection.getServerPlayer();

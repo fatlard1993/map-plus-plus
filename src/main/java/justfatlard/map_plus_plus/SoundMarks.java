@@ -1,5 +1,6 @@
 package justfatlard.map_plus_plus;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
@@ -9,6 +10,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.LevelEvent;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -35,8 +37,18 @@ public final class SoundMarks {
 	/** Two sounds of one kind this close together are one mark: a zombie's footsteps, not a trail of them. */
 	private static final double SAME_SPOT = 2.5;
 
-	/** What was heard, where and when, and the player who made it, who has no need to be told. */
-	public record Heard(double x, double y, double z, SoundSource source, int tick, int causedBy, float reach) {}
+	/** An explosion's ring: orange, between a hostile's red and a block's yellow, and drawn larger. */
+	public static final int EXPLOSION = 0xFFFF8800;
+	/** How far a block breaking, or another sound the server sends as a level event, carries. */
+	private static final float LEVEL_EVENT_REACH = 16f;
+	/** How far the server sends an explosion; the radar's own range is well inside it. */
+	private static final float EXPLOSION_REACH = 64f;
+
+	/**
+	 * What was heard, where and when, in the colour of what made it, and the player who made it, who
+	 * has no need to be told. A big one is an explosion.
+	 */
+	public record Heard(double x, double y, double z, int colour, boolean big, int tick, int causedBy, float reach) {}
 
 	private static final class Ring {
 		final Heard[] heard = new Heard[KEPT];
@@ -53,18 +65,74 @@ public final class SoundMarks {
 	/** Called for every sound a level sends. Cheap when nobody is watching a radar, which is most of the time. */
 	public static void sent(ServerLevel level, Entity except, double x, double y, double z,
 	                        Holder<SoundEvent> sound, SoundSource source, float volume) {
-		if (colourOf(source) == 0) return;
-		if (!MapEquipHandler.anyRadar()) return;
+		int colour = colourOf(source);
+		if (colour == 0 || !worthKeeping(level)) return;
+		keep(level, new Heard(x, y, z, colour, false, level.getServer().getTickCount(), causedBy(except), sound.value().getRange(volume)));
+	}
+
+	/**
+	 * Called for every level event a level sends. Some of these are sounds the client plays for itself on
+	 * being told, a block breaking above all, and those are marked like any other sound.
+	 */
+	public static void levelEvent(ServerLevel level, Entity except, int event, BlockPos pos) {
+		int colour = colourOf(levelEventSource(event));
+		if (colour == 0 || !worthKeeping(level)) return;
+		keep(level, new Heard(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, colour, false,
+			level.getServer().getTickCount(), causedBy(except), LEVEL_EVENT_REACH));
+	}
+
+	/** Called for every explosion; one set off by something silent makes no sound, and is not marked. */
+	public static void exploded(ServerLevel level, Entity source, double x, double y, double z) {
+		if (source != null && source.isSilent()) return;
+		if (!worthKeeping(level)) return;
+		keep(level, new Heard(x, y, z, EXPLOSION, true, level.getServer().getTickCount(), -1, EXPLOSION_REACH));
+	}
+
+	/**
+	 * The sound a level event makes, by what the client plays for it, or null for one that is silent,
+	 * quiet, music, or not worth a mark. A mob's are a mob's; the rest are the world's.
+	 */
+	private static SoundSource levelEventSource(int event) {
+		return switch (event) {
+			case LevelEvent.PARTICLES_AND_SOUND_DESTROY_BLOCK,
+			     LevelEvent.SOUND_DISPENSER_DISPENSE, LevelEvent.SOUND_DISPENSER_FAIL,
+			     LevelEvent.SOUND_EXTINGUISH_FIRE, LevelEvent.SOUND_ANVIL_BROKEN, LevelEvent.SOUND_ANVIL_USED,
+			     LevelEvent.SOUND_ANVIL_LAND, LevelEvent.SOUND_CHORUS_GROW, LevelEvent.SOUND_CHORUS_DEATH,
+			     LevelEvent.SOUND_BREWING_STAND_BREW, LevelEvent.SOUND_GRINDSTONE_USED,
+			     LevelEvent.SOUND_SMITHING_TABLE_USED, LevelEvent.SOUND_POINTED_DRIPSTONE_LAND,
+			     LevelEvent.SOUND_CRAFTER_CRAFT, LevelEvent.SOUND_CRAFTER_FAIL, LevelEvent.SOUND_ICICLE_LAND,
+			     LevelEvent.SOUND_SULFUR_SPIKE_LAND, LevelEvent.SOUND_SPELL_POTION_SPLASH,
+			     LevelEvent.SOUND_INSTANT_POTION_SPLASH, LevelEvent.PARTICLES_AND_SOUND_BRUSH_BLOCK_COMPLETE,
+			     LevelEvent.END_PORTAL_FRAME_FILL, LevelEvent.REDSTONE_TORCH_BURNOUT,
+			     LevelEvent.LAVA_FIZZ -> SoundSource.BLOCKS;
+			case LevelEvent.SOUND_GHAST_WARNING, LevelEvent.SOUND_GHAST_FIREBALL, LevelEvent.SOUND_DRAGON_FIREBALL,
+			     LevelEvent.SOUND_BLAZE_FIREBALL, LevelEvent.SOUND_ZOMBIE_WOODEN_DOOR,
+			     LevelEvent.SOUND_ZOMBIE_IRON_DOOR, LevelEvent.SOUND_ZOMBIE_DOOR_CRASH,
+			     LevelEvent.SOUND_WITHER_BLOCK_BREAK, LevelEvent.SOUND_WITHER_BOSS_SHOOT,
+			     LevelEvent.SOUND_ZOMBIE_INFECTED, LevelEvent.SOUND_ZOMBIE_CONVERTED, LevelEvent.SOUND_PHANTOM_BITE,
+			     LevelEvent.SOUND_ZOMBIE_TO_DROWNED, LevelEvent.SOUND_HUSK_TO_ZOMBIE,
+			     LevelEvent.SOUND_SKELETON_TO_STRAY, LevelEvent.SOUND_ZOMBIE_TO_FROSTBITE,
+			     LevelEvent.SOUND_FROSTBITE_TO_ZOMBIE, LevelEvent.SOUND_DROWNED_TO_ZOMBIE -> SoundSource.HOSTILE;
+			default -> null;
+		};
+	}
+
+	private static boolean worthKeeping(ServerLevel level) {
 		// Only the server's own thread: the ring is not shared, and a sound sent from elsewhere is rare.
-		if (!level.getServer().isSameThread()) return;
-		float reach = sound.value().getRange(volume);
-		int causedBy = except instanceof Player player ? player.getId() : -1;
-		rings.computeIfAbsent(level.dimension(), k -> new Ring())
-			.add(new Heard(x, y, z, source, level.getServer().getTickCount(), causedBy, reach));
+		return MapEquipHandler.anyRadar() && level.getServer().isSameThread();
+	}
+
+	private static int causedBy(Entity except) {
+		return except instanceof Player player ? player.getId() : -1;
+	}
+
+	private static void keep(ServerLevel level, Heard sound) {
+		rings.computeIfAbsent(level.dimension(), k -> new Ring()).add(sound);
 	}
 
 	/** The colour a sound of this kind has on the radar, or 0 for one the radar leaves out. */
 	public static int colourOf(SoundSource source) {
+		if (source == null) return 0;
 		return switch (source) {
 			case HOSTILE -> 0xFFFF3333;
 			case NEUTRAL -> 0xFF33FF33;
@@ -103,7 +171,7 @@ public final class SoundMarks {
 
 	private static boolean sameSpot(List<Heard> kept, Heard sound) {
 		for (Heard other : kept) {
-			if (other.source() != sound.source()) continue;
+			if (other.colour() != sound.colour()) continue;
 			double dx = other.x() - sound.x(), dy = other.y() - sound.y(), dz = other.z() - sound.z();
 			if (dx * dx + dy * dy + dz * dz < SAME_SPOT * SAME_SPOT) return true;
 		}
