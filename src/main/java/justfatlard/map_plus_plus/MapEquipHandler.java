@@ -98,6 +98,18 @@ public class MapEquipHandler {
 	/** The dots last sent to each player, so the same list is never sent twice. */
 	private static final Map<UUID, SentDots> lastMobData = new HashMap<>();
 
+	/** The places last sent to each player, and which map frame they were placed on. */
+	private static final Map<UUID, SentMarkers> lastMarkers = new HashMap<>();
+
+	private record SentMarkers(String frame, String markers) {}
+
+	/**
+	 * How often the places other mods mark are looked at again for a player's map. Pandorical asks
+	 * each mod at most every five seconds, so sooner would only send the same list; a map moving under
+	 * the player is sent at once.
+	 */
+	private static final int MARKERS_EVERY_TICKS = 20;
+
 	/** A dot list as sent: {@code who} is every dot's key, or the entry itself for one that never moves. */
 	private record SentDots(String dots, Set<String> who) {}
 
@@ -160,6 +172,7 @@ public class MapEquipHandler {
 					PandoricalApi.hud().hide(player, OVERLAY_ID);
 					playerStates.remove(playerId);
 					lastMobData.remove(playerId);
+					lastMarkers.remove(playerId);
 					mobSightPicks.remove(playerId);
 				}
 				hideNeedle(player);
@@ -173,6 +186,7 @@ public class MapEquipHandler {
 					PandoricalApi.hud().hide(player, OVERLAY_ID);
 					playerStates.remove(playerId);
 					lastMobData.remove(playerId);
+					lastMarkers.remove(playerId);
 					mobSightPicks.remove(playerId);
 				}
 				tickNeedleOnly(player, inv, hasCompass);
@@ -185,6 +199,7 @@ public class MapEquipHandler {
 					PandoricalApi.hud().hide(player, OVERLAY_ID);
 					playerStates.remove(playerId);
 					lastMobData.remove(playerId);
+					lastMarkers.remove(playerId);
 					mobSightPicks.remove(playerId);
 				}
 				tickNeedleOnly(player, inv, hasCompass);
@@ -335,6 +350,7 @@ public class MapEquipHandler {
 				}
 
 				sendDots(server, player, dots);
+				sendMarkers(server, player, mapIdValue, mapData, scaleFactor);
 			}
 		}
 		mobSightScans.clear();
@@ -510,6 +526,56 @@ public class MapEquipHandler {
 		));
 	}
 
+	/**
+	 * The places other mods mark for every map, those on this one: shared places, portals, ships,
+	 * villages, whatever is published to Pandorical's markers. Pandorical has already left off what
+	 * this player may not see, a player still held at the gate seeing none.
+	 */
+	private static void sendMarkers(MinecraftServer server, ServerPlayer player, int mapId, MapItemSavedData mapData, int scaleFactor) {
+		UUID playerId = player.getUUID();
+		String frame = frameTag(mapId, mapData) + mapData.scale + mapData.dimension.identifier();
+		SentMarkers last = lastMarkers.get(playerId);
+		boolean sameFrame = last != null && last.frame().equals(frame);
+		if (sameFrame && Math.floorMod(server.getTickCount() + playerId.hashCode(), MARKERS_EVERY_TICKS) != 0) return;
+
+		String entries = MinimapPrefs.markers(player) ? markerEntries(player, mapData, scaleFactor) : "";
+		if (sameFrame && last.markers().equals(entries)) return;
+		// A first list with nothing in it has nothing to clear either
+		if (last == null && entries.isEmpty()) {
+			lastMarkers.put(playerId, new SentMarkers(frame, entries));
+			return;
+		}
+		lastMarkers.put(playerId, new SentMarkers(frame, entries));
+		PandoricalApi.hud().update(player, OVERLAY_ID, List.of(
+			new ComponentUpdate(MAP_COMPONENT_ID, Map.of(ComponentType.PROP_MAP_MARKERS, entries))
+		));
+	}
+
+	/** The markers on this map, as {@link ComponentType#PROP_MAP_MARKERS} entries. */
+	private static String markerEntries(ServerPlayer player, MapItemSavedData mapData, int scaleFactor) {
+		List<justfatlard.pandorical.api.MapMarker> markers;
+		try {
+			markers = PandoricalApi.maps().markersFor(player);
+		} catch (LinkageError older) {
+			return "";
+		}
+		int range = 64 * scaleFactor;
+		StringBuilder out = new StringBuilder();
+		Map<String, justfatlard.pandorical.api.MapMarker.Kind> kinds = new java.util.HashMap<>();
+		for (justfatlard.pandorical.api.MapMarker marker : markers) {
+			if (!marker.dimension().equals(mapData.dimension)) continue;
+			if (Math.abs(marker.x() - mapData.centerX) > range || Math.abs(marker.z() - mapData.centerZ) > range) continue;
+			justfatlard.pandorical.api.MapMarker.Kind kind = kinds.computeIfAbsent(marker.kind(), PandoricalApi.maps()::markerKind);
+			int decX = (int) Math.max(-127, Math.min(127, Math.round((marker.x() + 0.5 - mapData.centerX) / scaleFactor * 2)));
+			int decZ = (int) Math.max(-127, Math.min(127, Math.round((marker.z() + 0.5 - mapData.centerZ) / scaleFactor * 2)));
+			int color = marker.color() != 0 ? marker.color() : kind != null ? kind.color() : 0xFFFFFFFF;
+			String icon = kind != null && kind.icon() != null ? kind.icon() : "";
+			if (!out.isEmpty()) out.append(';');
+			out.append(decX).append(',').append(decZ).append(',').append(color).append(',').append(icon);
+		}
+		return out.toString();
+	}
+
 	/** What the player chose about how the map is drawn; the client draws whatever it is told. */
 	private static Map<String, String> displayProps(ServerPlayer player) {
 		Map<String, String> m = new java.util.HashMap<>();
@@ -529,6 +595,7 @@ public class MapEquipHandler {
 		UUID playerId = player.getUUID();
 		if (playerStates.remove(playerId) != null) {
 			lastMobData.remove(playerId);
+			lastMarkers.remove(playerId);
 			mobSightPicks.remove(playerId);
 			PandoricalApi.hud().hide(player, OVERLAY_ID);
 		}
@@ -959,6 +1026,7 @@ public class MapEquipHandler {
 	public static void onPlayerDisconnect(UUID playerId) {
 		playerStates.remove(playerId);
 		lastMobData.remove(playerId);
+		lastMarkers.remove(playerId);
 		mobSightPicks.remove(playerId);
 		needleBearing.remove(playerId);
 		radarShown.remove(playerId);

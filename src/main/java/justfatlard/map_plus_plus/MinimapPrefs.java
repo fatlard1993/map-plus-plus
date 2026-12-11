@@ -25,6 +25,7 @@ public final class MinimapPrefs {
 	private static SettingsApi.Setting<Boolean> coords;
 	private static SettingsApi.Setting<Boolean> hostile;
 	private static SettingsApi.Setting<Boolean> passive;
+	private static SettingsApi.Setting<Boolean> markers;
 	private static SettingsApi.Setting<String> radarWithMap;
 	private static SettingsApi.Setting<Boolean> sounds;
 
@@ -53,6 +54,9 @@ public final class MinimapPrefs {
 		hostile = group.toggle("minimapHostile", "Minimap shows hostile mobs", true)
 			.onChange(MinimapPrefs::changed);
 		passive = group.toggle("minimapPassive", "Minimap shows other mobs", true)
+			.onChange(MinimapPrefs::changed);
+		markers = group.toggle("minimapMarkers", "Minimap shows places", true)
+			.describe("Shared places, portals, ships, villages and whatever else other mods mark on maps")
 			.onChange(MinimapPrefs::changed);
 		Map<String, String> placements = new LinkedHashMap<>();
 		placements.put("stacked", "Stacked");
@@ -96,6 +100,11 @@ public final class MinimapPrefs {
 
 	public static boolean passive(ServerPlayer player) {
 		return passive == null || passive.get(player);
+	}
+
+	/** The places other mods mark on maps. */
+	public static boolean markers(ServerPlayer player) {
+		return markers == null || markers.get(player);
 	}
 
 	/** The radar beside a minimap rather than stacked past it, along the screen edge. */

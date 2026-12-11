@@ -24,6 +24,8 @@ A map in the slot is drawn in a screen corner, updating as you move.
 
 **Other players are diamonds.** Anyone standing inside the area the map covers shows as a diamond in the colour their dot has on the locator bar, whether or not they carry the map and whether or not your compass has Mob Sight. Spectators and invisible players are left off, the way the locator bar leaves them off. So is anyone who turned off "Show me on maps" on Pandorical's page of their settings.
 
+**Places other mods mark are on it too.** Shared places from TP Me Plz, portals from Player Portals, ships from Big Boats and photos from Redstone Photography, each where it is on the map; with Web Map on the server, the homes, villages, map signs and beacons it shows as well. Your own private TP Me Plz places show on your map and nobody else's. Anything another mod publishes to Pandorical's map markers shows up the same way, with nothing to install here. Places with a banner on the web map get a banner here, the rest a small square in their colour. "Minimap shows places" in the Map++ settings turns them off. Nothing is shown to a player still at a password pen, and a home is left off while its owner hides from maps.
+
 **A compass adds a bearing.** With one in the compass slot, the minimap gains a marker for whatever the compass is pointed at: a lodestone, your last death for a recovery compass, world spawn for a plain one. If that target is off the edge of the map it is clamped to the correct edge and turned outward, which is how vanilla draws an off-map decoration, so the direction is still readable when the distance is not.
 
 The compass's own needle is drawn small in the bottom-left corner of the map, so you can see which way it points without doing the arithmetic yourself.
