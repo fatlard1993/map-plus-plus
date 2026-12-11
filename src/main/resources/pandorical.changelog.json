@@ -3,6 +3,9 @@
 		"Maps and compasses get slots of their own on the inventory screen, and a map sitting in its slot draws itself as a minimap in the corner while your hands stay free."
 	],
 	"versions": {
+		"1.0.16": [
+			"Block breaks and explosions show on the compass radar too, a break as a yellow ring and an explosion as a larger orange one."
+		],
 		"1.0.15": [
 			"Sounds nearby show on the compass radar for a moment as small rings, coloured by what made them, and can be turned off in the Map++ settings."
 		],
