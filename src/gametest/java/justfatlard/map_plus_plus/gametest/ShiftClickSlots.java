@@ -3,6 +3,7 @@ package justfatlard.map_plus_plus.gametest;
 import justfatlard.map_plus_plus.Main;
 import justfatlard.map_plus_plus.inventory.MapPlusPlusInventory;
 import justfatlard.pandorical.api.PandoricalApi;
+import justfatlard.pandorical.api.PlayerInventoryApi;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerConnection;
@@ -20,8 +21,8 @@ import net.minecraft.world.item.MapItem;
 public final class ShiftClickSlots implements FabricClientGameTest {
 	/** The inventory menu's first hotbar slot: result, grid, armour and pack come before it. */
 	private static final int HOTBAR_0 = 36, HOTBAR_1 = 37;
-	/** The extra slots follow vanilla's 46, map first. */
-	private static final int MAP_SLOT = 46, COMPASS_SLOT = 47;
+	/** Vanilla's inventory menu slots; the slots mods add follow, in the order they registered. */
+	private static final int VANILLA_SLOTS = 46;
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
@@ -30,6 +31,11 @@ public final class ShiftClickSlots implements FabricClientGameTest {
 			TestServerConnection connection = world.getConnection();
 			connection.waitForChunksRender();
 			server.waitFor(s -> PandoricalApi.isAvailable(connection.getServerPlayer()));
+			// Other mods' added slots sit among ours in the menu, and one that takes a compass or a
+			// map would be offered it first if it registered first: fill those, so ours are the only
+			// empty slots a shift-click can reach.
+			server.runOnServer(s -> occupyOtherAcceptingSlots(connection));
+			int compassMenuSlot = menuSlotOf(MapPlusPlusInventory.COMPASS_SLOT);
 
 			server.runOnServer(s -> {
 				var player = connection.getServerPlayer();
@@ -69,7 +75,7 @@ public final class ShiftClickSlots implements FabricClientGameTest {
 				&& connection.getServerPlayer().getInventory().countItem(Items.COMPASS) == 4),
 				"shift-clicking a stack did not equip exactly one compass");
 
-			shiftClick(context, COMPASS_SLOT);
+			shiftClick(context, compassMenuSlot);
 			server.waitFor(s -> slot(connection, MapPlusPlusInventory.COMPASS_SLOT).isEmpty());
 			check(server.computeOnServer(s -> connection.getServerPlayer().getInventory().countItem(Items.COMPASS) == 5),
 				"shift-clicking out of the compass slot lost it");
@@ -80,6 +86,39 @@ public final class ShiftClickSlots implements FabricClientGameTest {
 		context.runOnClient(client -> client.gameMode.handleContainerInput(client.player.inventoryMenu.containerId,
 			menuSlot, 0, ContainerInput.QUICK_MOVE, client.player));
 		context.waitTicks(2);
+	}
+
+	/**
+	 * Where one of ours sits in the inventory menu: Pandorical adds every registration's slots
+	 * after vanilla's, registration by registration, each in the order it listed them.
+	 */
+	private static int menuSlotOf(int slotIndex) {
+		int menuSlot = VANILLA_SLOTS;
+		for (PlayerInventoryApi.SlotRegistration registration : PandoricalApi.playerInventory().registeredSlots()) {
+			boolean ours = registration.namespace().equals(Main.SLOTS_NAMESPACE);
+			for (PlayerInventoryApi.SlotEntry entry : registration.slots()) {
+				if (ours && entry.slotIndex() == slotIndex) return menuSlot;
+				menuSlot++;
+			}
+		}
+		throw new AssertionError("map-plus-plus's slot " + slotIndex + " is not registered with Pandorical");
+	}
+
+	/** Puts something in every other mod's empty added slot that would take a compass or a map. */
+	private static void occupyOtherAcceptingSlots(TestServerConnection connection) {
+		var player = connection.getServerPlayer();
+		ItemStack compass = new ItemStack(Items.COMPASS), map = new ItemStack(Items.FILLED_MAP);
+		for (PlayerInventoryApi.SlotRegistration registration : PandoricalApi.playerInventory().registeredSlots()) {
+			if (registration.namespace().equals(Main.SLOTS_NAMESPACE)) continue;
+			for (PlayerInventoryApi.SlotEntry entry : registration.slots()) {
+				var accepts = entry.validator();
+				if (!accepts.test(compass) && !accepts.test(map)) continue;
+				if (!PandoricalApi.playerInventory().getSlot(player, registration.namespace(), entry.slotIndex()).isEmpty()) continue;
+				ItemStack filler = accepts.test(new ItemStack(Items.STICK)) ? new ItemStack(Items.STICK)
+					: accepts.test(compass) ? compass.copy() : map.copy();
+				PandoricalApi.playerInventory().setSlot(player, registration.namespace(), entry.slotIndex(), filler);
+			}
+		}
 	}
 
 	private static ItemStack slot(TestServerConnection connection, int index) {
