@@ -3,6 +3,9 @@
 		"Maps and compasses get slots of their own on the inventory screen, and a map sitting in its slot draws itself as a minimap in the corner while your hands stay free."
 	],
 	"versions": {
+		"1.0.17": [
+			"The minimap shows places other mods mark: shared places, portals, ships and photos, and the homes, villages, map signs and beacons web map shows, with a Map++ setting to turn them off."
+		],
 		"1.0.16": [
 			"Block breaks and explosions show on the compass radar too, a break as a yellow ring and an explosion as a larger orange one."
 		],
