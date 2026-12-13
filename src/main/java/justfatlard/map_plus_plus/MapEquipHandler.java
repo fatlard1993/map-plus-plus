@@ -142,7 +142,7 @@ public class MapEquipHandler {
 	 * selfDecX/Y are the player's current decoration bytes on the map (for client self-identification).
 	 */
 	private record PlayerState(int mapId, boolean hasCompass, double compassTargetX, double compassTargetZ,
-			byte selfDecX, byte selfDecY) {}
+			byte selfDecX, byte selfDecY, boolean docked) {}
 
 	private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger("MapEquipHandler");
 
@@ -168,13 +168,7 @@ public class MapEquipHandler {
 			// Handled exactly like having no map at all: hidden, and the remembered state dropped,
 			// so it comes back fresh rather than resuming mid-thought.
 			if (FishingOverlay.isUp(player)) {
-				if (lastState != null) {
-					PandoricalApi.hud().hide(player, OVERLAY_ID);
-					playerStates.remove(playerId);
-					lastMobData.remove(playerId);
-					lastMarkers.remove(playerId);
-					mobSightPicks.remove(playerId);
-				}
+				hideMap(player);
 				hideNeedle(player);
 				hideRadar(player);
 				continue;
@@ -182,38 +176,29 @@ public class MapEquipHandler {
 
 			if (mapStack.isEmpty()) {
 				// No map equipped: the compass can still stand on its own.
-				if (lastState != null) {
-					PandoricalApi.hud().hide(player, OVERLAY_ID);
-					playerStates.remove(playerId);
-					lastMobData.remove(playerId);
-					lastMarkers.remove(playerId);
-					mobSightPicks.remove(playerId);
-				}
+				hideMap(player);
 				tickNeedleOnly(player, inv, hasCompass);
 				continue;
 			}
 
 			MapId mapId = mapStack.get(DataComponents.MAP_ID);
 			if (mapId == null) {
-				if (lastState != null) {
-					PandoricalApi.hud().hide(player, OVERLAY_ID);
-					playerStates.remove(playerId);
-					lastMobData.remove(playerId);
-					lastMarkers.remove(playerId);
-					mobSightPicks.remove(playerId);
-				}
+				hideMap(player);
 				tickNeedleOnly(player, inv, hasCompass);
 				continue;
 			}
 
 			// A map is up, so the needle would be saying the same thing twice. A radar is not: it
-			// says what is close and how far above or below, which the map cannot, so it moves out
-			// of the map's way and stays.
+			// says what is close and how far above or below, which the map cannot. By default it
+			// sits in a corner of the map itself, standing in for the map's needle, so a map and a
+			// compass are one thing in the corner rather than two compasses down the screen.
 			hideNeedle(player);
 			ItemStack compassStack = inv.getCompassStack();
 			boolean radarMobs = mobSightLevel(player, compassStack) > 0;
 			boolean radarBlocks = BlockMagnet.isMagnet(player, compassStack);
-			if (radarMobs || radarBlocks) tickRadar(player, compassStack, radarMobs, radarBlocks, true);
+			boolean radar = radarMobs || radarBlocks;
+			boolean docked = radar && MinimapPrefs.radarDocked(player);
+			if (radar && !docked) tickRadar(player, compassStack, radarMobs, radarBlocks, true);
 			else hideRadar(player);
 
 			int mapIdValue = mapId.id();
@@ -260,7 +245,7 @@ public class MapEquipHandler {
 				}
 			}
 
-			PlayerState currentState = new PlayerState(mapIdValue, hasCompass, compassTx, compassTz, selfDecX, selfDecY);
+			PlayerState currentState = new PlayerState(mapIdValue, hasCompass, compassTx, compassTz, selfDecX, selfDecY, docked);
 
 			// Tick the map, and then post it, because nothing else will.
 			if (mapData != null) {
@@ -289,14 +274,15 @@ public class MapEquipHandler {
 				}
 			}
 
-			if (lastState == null) {
-				// New: show HUD
-				showHud(player, mapIdValue, hasCompass, compassTx, compassTz, selfDecX, selfDecY, compassDecX, compassDecY, compassOffMap);
+			if (lastState == null || lastState.docked() != docked) {
+				// New, or the radar came onto the map or left it: the overlay is built again
+				dockedShown.remove(playerId);
+				showHud(player, mapIdValue, hasCompass, compassTx, compassTz, selfDecX, selfDecY, compassDecX, compassDecY, compassOffMap, docked);
 				playerStates.put(playerId, currentState);
 			} else if (lastState.mapId() != mapIdValue) {
 				// Map changed
 				PandoricalApi.hud().update(player, OVERLAY_ID, List.of(
-					new ComponentUpdate(MAP_COMPONENT_ID, buildProps(mapIdValue, hasCompass, compassTx, compassTz, selfDecX, selfDecY, compassDecX, compassDecY, compassOffMap))
+					new ComponentUpdate(MAP_COMPONENT_ID, buildProps(mapIdValue, hasCompass, compassTx, compassTz, selfDecX, selfDecY, compassDecX, compassDecY, compassOffMap, docked))
 				));
 				playerStates.put(playerId, currentState);
 			} else if (lastState.hasCompass() != hasCompass
@@ -306,10 +292,12 @@ public class MapEquipHandler {
 					|| lastState.selfDecY() != selfDecY) {
 				// Compass/target/position changed
 				PandoricalApi.hud().update(player, OVERLAY_ID, List.of(
-					new ComponentUpdate(MAP_COMPONENT_ID, buildProps(mapIdValue, hasCompass, compassTx, compassTz, selfDecX, selfDecY, compassDecX, compassDecY, compassOffMap))
+					new ComponentUpdate(MAP_COMPONENT_ID, buildProps(mapIdValue, hasCompass, compassTx, compassTz, selfDecX, selfDecY, compassDecX, compassDecY, compassOffMap, docked))
 				));
 				playerStates.put(playerId, currentState);
 			}
+
+			if (docked) tickDockedRadar(player, compassStack, radarMobs, radarBlocks, compassTx, compassTz, selfDecX, selfDecY);
 
 			// --- Mob Sight enchantment: scan nearby mobs and send as HUD prop ---
 			// After the overlay is shown, so the first list has a map to land on.
@@ -592,20 +580,14 @@ public class MapEquipHandler {
 	 * about geometry that changes once in a blue moon.
 	 */
 	public static void refresh(ServerPlayer player) {
-		UUID playerId = player.getUUID();
-		if (playerStates.remove(playerId) != null) {
-			lastMobData.remove(playerId);
-			lastMarkers.remove(playerId);
-			mobSightPicks.remove(playerId);
-			PandoricalApi.hud().hide(player, OVERLAY_ID);
-		}
+		hideMap(player);
 		hideNeedle(player);
 		hideRadar(player);
 	}
 
 	private static Map<String, String> buildProps(int mapId, boolean hasCompass,
 			double compassTx, double compassTz, byte selfDecX, byte selfDecY,
-			byte compassDecX, byte compassDecY, boolean offMap) {
+			byte compassDecX, byte compassDecY, boolean offMap, boolean docked) {
 		Map<String, String> m = new java.util.HashMap<>();
 		m.put("map_id",       String.valueOf(mapId));
 		m.put("rotate",       String.valueOf(hasCompass));
@@ -615,8 +597,9 @@ public class MapEquipHandler {
 		m.put("self_dec_y",   String.valueOf(selfDecY));
 		m.put("compass_off_map", String.valueOf(offMap));
 		// The heading arrow the client lays in the corner. Ours to supply, because the texture
-		// ships in this mod and pandorical has no business knowing its name.
-		m.put("needle", NEEDLE_TEXTURE);
+		// ships in this mod and pandorical has no business knowing its name. None when the radar
+		// has that corner: its rim mark is the needle.
+		m.put("needle", docked ? "" : NEEDLE_TEXTURE);
 		// Stable map-coord bytes for the X marker: avoids drift when player is clamped at edge
 		m.put("compass_dec_x", String.valueOf(compassDecX));
 		m.put("compass_dec_y", String.valueOf(compassDecY));
@@ -631,12 +614,12 @@ public class MapEquipHandler {
 
 	private static void showHud(ServerPlayer player, int mapId, boolean hasCompass,
 			double compassTx, double compassTz, byte selfDecX, byte selfDecY,
-			byte compassDecX, byte compassDecY, boolean offMap) {
+			byte compassDecX, byte compassDecY, boolean offMap, boolean docked) {
 		int size = MinimapPrefs.size(player);
 		String anchor = MinimapPrefs.anchor(player);
 		int padding = MinimapPrefs.padding(player);
 
-		Map<String, String> props = buildProps(mapId, hasCompass, compassTx, compassTz, selfDecX, selfDecY, compassDecX, compassDecY, offMap);
+		Map<String, String> props = buildProps(mapId, hasCompass, compassTx, compassTz, selfDecX, selfDecY, compassDecX, compassDecY, offMap, docked);
 		props.putAll(displayProps(player));
 		if (PandoricalApi.hasCapability(player, Capabilities.DECLARED_MOTION)) {
 			props.put(ComponentType.PROP_INTERP_TICKS, String.valueOf(MOB_SIGHT_GLIDE_TICKS));
@@ -652,8 +635,102 @@ public class MapEquipHandler {
 			.anchor(anchor)
 			.offset(padding, padding)
 			.component(comp.build());
+		if (docked) {
+			// After the map, so drawn over it. Empty until the first feed, which follows at once.
+			Dock at = dock(player, selfDecX, selfDecY, false);
+			hud.component(new ComponentBuilder(RADAR_COMPONENT_ID, ComponentType.RADAR)
+				.bounds(at.x(), at.y(), at.disc(), at.disc())
+				.prop(ComponentType.PROP_RADAR_RANGE, String.valueOf(RADAR_RANGE))
+				.build());
+		}
 
 		PandoricalApi.hud().show(player, hud.build());
+	}
+
+	/** Pixels between the docked radar and the edge of the map it sits on. */
+	private static final int DOCK_MARGIN = 2;
+
+	private record Dock(int x, int y, int disc, boolean right) {}
+
+	private record DockedState(String blips, String targetX, String targetZ, boolean right) {}
+
+	/** The radars sitting on a map, and what each last showed. */
+	private static final Map<UUID, DockedState> dockedShown = new HashMap<>();
+
+	/**
+	 * Where the radar sits on the map: a bottom corner, the left by default, and the other one
+	 * while the player's own arrow is under it. The arrow is the one mark nothing may cover, so the
+	 * radar steps aside rather than the arrow disappearing beneath it.
+	 *
+	 * <p>Worked out as the map component lays the map in its frame, which is
+	 * {@code MapComponent}'s 128 map pixels inside a 7-pixel border either side.
+	 */
+	private static Dock dock(ServerPlayer player, byte selfDecX, byte selfDecY, boolean wasRight) {
+		int size = MinimapPrefs.size(player);
+		int mapSize = Math.round(size * 128f / 142f);
+		int border = Math.max(1, (size - mapSize) / 2);
+		int disc = Math.max(24, mapSize * 2 / 5);
+		float perPixel = mapSize / 128f;
+		float zoom = MinimapPrefs.zoom(player);
+
+		// The arrow, in pixels from the map's top left. Zoomed in, the map follows the player and
+		// the arrow stays in the middle; otherwise it is wherever they are on the map.
+		float ax, ay;
+		if (zoom > 1f) {
+			ax = ay = mapSize / 2f;
+		} else {
+			ax = (selfDecX / 2f + 64f) * zoom * perPixel;
+			ay = (selfDecY / 2f + 64f) * zoom * perPixel;
+		}
+		// Half the arrow's eight map pixels, and a pixel to spare.
+		float reach = 5f * perPixel * Math.max(1f, zoom);
+		int top = mapSize - disc - DOCK_MARGIN;
+		boolean low = ay > top - reach;
+		boolean underLeft = low && ax < DOCK_MARGIN + disc + reach;
+		boolean underRight = low && ax > mapSize - DOCK_MARGIN - disc - reach;
+		boolean right = wasRight ? !underRight : underLeft;
+
+		return new Dock(border + (right ? mapSize - disc - DOCK_MARGIN : DOCK_MARGIN), border + top, disc, right);
+	}
+
+	/**
+	 * Feed the radar sitting on the map, and move it to the other corner when the arrow comes
+	 * under it. Its heading and distance are in the line under the map, so it has no label.
+	 */
+	private static void tickDockedRadar(ServerPlayer player, ItemStack compass, boolean mobSight, boolean magnet,
+			double targetX, double targetZ, byte selfDecX, byte selfDecY) {
+		UUID playerId = player.getUUID();
+		DockedState last = dockedShown.get(playerId);
+		Dock at = dock(player, selfDecX, selfDecY, last != null && last.right());
+		boolean moved = last == null || last.right() != at.right();
+		if (!moved && player.tickCount % RADAR_EVERY_TICKS != 0) return;
+
+		DockedState now = new DockedState(radarFeed(player, mobSight, magnet),
+			Double.isNaN(targetX) ? "" : String.valueOf(targetX),
+			Double.isNaN(targetZ) ? "" : String.valueOf(targetZ),
+			at.right());
+		if (now.equals(last)) return;
+		dockedShown.put(playerId, now);
+
+		Map<String, String> props = new HashMap<>();
+		props.put(ComponentType.PROP_RADAR_BLIPS, now.blips());
+		props.put(ComponentType.PROP_RADAR_TARGET_X, now.targetX());
+		props.put(ComponentType.PROP_RADAR_TARGET_Z, now.targetZ());
+		if (moved) {
+			props.put(ComponentType.PROP_X, String.valueOf(at.x()));
+			props.put(ComponentType.PROP_Y, String.valueOf(at.y()));
+		}
+		PandoricalApi.hud().update(player, OVERLAY_ID, List.of(new ComponentUpdate(RADAR_COMPONENT_ID, props)));
+	}
+
+	/** Hide the minimap, and forget everything sent to it. */
+	private static void hideMap(ServerPlayer player) {
+		UUID playerId = player.getUUID();
+		if (playerStates.remove(playerId) != null) PandoricalApi.hud().hide(player, OVERLAY_ID);
+		lastMobData.remove(playerId);
+		lastMarkers.remove(playerId);
+		mobSightPicks.remove(playerId);
+		dockedShown.remove(playerId);
 	}
 
 	/**
@@ -810,16 +887,7 @@ public class MapEquipHandler {
 			targetZ = String.valueOf(target[1]);
 		}
 
-		String blips = radarBlips(player, mobSight);
-		if (magnet) {
-			String blocks = blockBlips(player);
-			blips = blips.isEmpty() ? blocks : blocks.isEmpty() ? blips : blips + ";" + blocks;
-		}
-		if (MinimapPrefs.sounds(player)) {
-			String heard = soundBlips(player);
-			blips = blips.isEmpty() ? heard : heard.isEmpty() ? blips : blips + ";" + heard;
-		}
-		RadarState now = new RadarState(blips, label, targetX, targetZ, offsetX, offsetY);
+		RadarState now = new RadarState(radarFeed(player, mobSight, magnet), label, targetX, targetZ, offsetX, offsetY);
 		if (now.equals(last)) return;
 		radarShown.put(playerId, now);
 
@@ -854,6 +922,20 @@ public class MapEquipHandler {
 				new ComponentUpdate(RADAR_COMPONENT_ID, radarProps),
 				new ComponentUpdate(RADAR_LABEL_ID, Map.of(ComponentType.PROP_TEXT, now.label()))));
 		}
+	}
+
+	/** What the radar shows: who is near, what the magnet feels, and what was just heard. */
+	private static String radarFeed(ServerPlayer player, boolean mobSight, boolean magnet) {
+		String blips = radarBlips(player, mobSight);
+		if (magnet) {
+			String blocks = blockBlips(player);
+			blips = blips.isEmpty() ? blocks : blocks.isEmpty() ? blips : blips + ";" + blocks;
+		}
+		if (MinimapPrefs.sounds(player)) {
+			String heard = soundBlips(player);
+			blips = blips.isEmpty() ? heard : heard.isEmpty() ? blips : blips + ";" + heard;
+		}
+		return blips;
 	}
 
 	/**
@@ -967,7 +1049,7 @@ public class MapEquipHandler {
 
 	/** Whether anyone has a radar up, and so whether sounds are worth keeping at all. */
 	public static boolean anyRadar() {
-		return !radarShown.isEmpty();
+		return !radarShown.isEmpty() || !dockedShown.isEmpty();
 	}
 
 	/** The same blocks as minimap dots, where they fall on the map. */
@@ -1031,6 +1113,7 @@ public class MapEquipHandler {
 		mobSightPicks.remove(playerId);
 		needleBearing.remove(playerId);
 		radarShown.remove(playerId);
+		dockedShown.remove(playerId);
 	}
 
 	/** A Pandorical from before the choice has nobody asking to be left off. */

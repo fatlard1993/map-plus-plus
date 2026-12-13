@@ -37,7 +37,8 @@ import java.util.stream.StreamSupport;
 
 /**
  * A Block Magnet compass draws the radar, even before it has taken anything up, and keeps drawing
- * it when a map joins it in the corner, moved out of the map's way rather than hidden under it.
+ * it when a map joins it in the corner: on the map by default, in a bottom corner the player's own
+ * arrow is not in, or, stacked, moved out of the map's way rather than hidden under it.
  * A sound nearby is a ring on it for a moment, a block breaking and an explosion included, and the
  * player's own is not. And the enchanting
  * table offers both compass enchantments.
@@ -127,12 +128,33 @@ public final class RadarBesideMap implements FabricClientGameTest {
 			check(Math.hypot(boomX - at[4], boomZ - at[5]) < 1.5, "the explosion's ring is not where it went off: " + boomX + ", " + boomZ);
 			context.waitFor(client -> marks(0xFFDD33).isEmpty() && marks(0xFF8800).isEmpty());
 
-			server.runOnServer(s -> {
+			int[] centre = server.computeOnServer(s -> {
 				var player = connection.getServerPlayer();
 				ItemStack map = MapItem.create(s.overworld(), player.getBlockX(), player.getBlockZ(), (byte) 0, true, false);
 				PandoricalApi.playerInventory().setSlot(player, Main.SLOTS_NAMESPACE, MapPlusPlusInventory.MAP_SLOT, map);
+				var data = MapItem.getSavedData(map, s.overworld());
+				return new int[] {data.centerX, data.centerZ};
 			});
+
+			// By default the radar goes onto the map, one thing in the corner: no radar of its own,
+			// and no needle on the map, the radar's rim mark being the needle.
+			context.waitFor(client -> overlay(RADAR) == null && overlay(MINIMAP) != null
+				&& overlay(MINIMAP).componentIndex.get("radar") != null);
+			check(context.computeOnClient(client -> propOf(overlay(MINIMAP), "minimap", "needle")).isEmpty(),
+				"the map still draws its needle under a radar that has taken its corner");
+			int[] docked = context.computeOnClient(client -> placed(overlay(MINIMAP)));
+			check(docked[0] >= 0 && docked[0] < size / 2 && docked[1] > size / 2 && docked[1] + docked[2] <= size,
+				"the radar is not in the map's bottom left corner: " + docked[0] + ", " + docked[1] + ", " + docked[2] + " across, on a map of " + size);
+
+			// The player's own arrow goes in that corner, and the radar steps across to the other.
+			server.runOnServer(s -> connection.getServerPlayer().teleportTo(centre[0] - 58, connection.getServerPlayer().getY(), centre[1] + 58));
+			context.waitFor(client -> placed(overlay(MINIMAP))[0] > size / 2);
+
+			// Stacked, it is its own radar again, out past the map.
+			server.runOnServer(s -> radarWithMap(connection.getServerPlayer(), "stacked"));
 			context.waitFor(client -> overlay(MINIMAP) != null && overlay(RADAR) != null && overlay(RADAR).offsetY > padding);
+			check(context.computeOnClient(client -> overlay(MINIMAP).componentIndex.get("radar") == null),
+				"stacked, the radar is on the map as well");
 			int stacked = context.computeOnClient(client -> overlay(RADAR).offsetY);
 			check(stacked >= padding + size, "the radar is still under the map: offset " + stacked + ", map " + size);
 			check(overlay(RADAR).offsetX == padding, "stacked, the radar moved sideways: " + overlay(RADAR).offsetX);
@@ -140,6 +162,39 @@ public final class RadarBesideMap implements FabricClientGameTest {
 			server.runOnServer(s -> PandoricalApi.playerInventory().setSlot(connection.getServerPlayer(),
 				Main.SLOTS_NAMESPACE, MapPlusPlusInventory.MAP_SLOT, ItemStack.EMPTY));
 			context.waitFor(client -> overlay(MINIMAP) == null && overlay(RADAR) != null && overlay(RADAR).offsetY == padding);
+			server.runOnServer(s -> radarWithMap(connection.getServerPlayer(), "docked"));
+		}
+	}
+
+	/** The radar's left, top and width on the map, in pixels from the map's own corner. */
+	private static int[] placed(HudOverlay minimap) {
+		var map = minimap.componentIndex.get("minimap");
+		var radar = minimap.componentIndex.get("radar");
+		return new int[] {radar.getX() - map.getX(), radar.getY() - map.getY(), radar.getWidth()};
+	}
+
+	private static String propOf(HudOverlay overlay, String component, String key) {
+		try {
+			Field props = AbstractComponent.class.getDeclaredField("props");
+			props.setAccessible(true);
+			@SuppressWarnings("unchecked")
+			Map<String, String> values = (Map<String, String>) props.get(overlay.componentIndex.get(component));
+			return values.getOrDefault(key, "");
+		} catch (ReflectiveOperationException e) {
+			throw new AssertionError("cannot read " + component + "'s " + key, e);
+		}
+	}
+
+	/** Choose where the radar goes with a map, as the player would from the mod menu. */
+	private static void radarWithMap(net.minecraft.server.level.ServerPlayer player, String placement) {
+		try {
+			Field field = justfatlard.map_plus_plus.MinimapPrefs.class.getDeclaredField("radarWithMap");
+			field.setAccessible(true);
+			@SuppressWarnings("unchecked")
+			var setting = (justfatlard.pandorical.api.SettingsApi.Setting<String>) field.get(null);
+			setting.set(player, placement);
+		} catch (ReflectiveOperationException e) {
+			throw new AssertionError("cannot choose where the radar goes", e);
 		}
 	}
 

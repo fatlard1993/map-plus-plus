@@ -59,10 +59,11 @@ public final class MinimapPrefs {
 			.describe("Shared places, portals, ships, villages and whatever else other mods mark on maps")
 			.onChange(MinimapPrefs::changed);
 		Map<String, String> placements = new LinkedHashMap<>();
+		placements.put("docked", "On the map");
 		placements.put("stacked", "Stacked");
 		placements.put("beside", "Side by side");
-		radarWithMap = group.choice("radarWithMap", "Radar with a map", placements, "stacked")
-			.describe("Where a Mob Sight or Block Magnet radar sits when a map is in the corner too")
+		radarWithMap = group.choice("radarWithMap", "Radar with a map", placements, "docked")
+			.describe("Where a Mob Sight or Block Magnet radar sits when a map is in the corner too: in a corner of the map, or next to it at full size")
 			.onChange(MinimapPrefs::changed);
 		sounds = group.toggle("radarSounds", "Sounds on the radar", true)
 			.describe("A brief ring where something nearby made a noise, coloured by what made it")
@@ -105,6 +106,11 @@ public final class MinimapPrefs {
 	/** The places other mods mark on maps. */
 	public static boolean markers(ServerPlayer player) {
 		return markers == null || markers.get(player);
+	}
+
+	/** The radar small, in a corner of the minimap, rather than next to it. */
+	public static boolean radarDocked(ServerPlayer player) {
+		return radarWithMap == null || "docked".equals(radarWithMap.get(player));
 	}
 
 	/** The radar beside a minimap rather than stacked past it, along the screen edge. */
