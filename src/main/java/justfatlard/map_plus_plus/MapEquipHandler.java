@@ -945,7 +945,8 @@ public class MapEquipHandler {
 		StringBuilder out = new StringBuilder();
 		for (SoundMarks.Heard sound : heard) {
 			float age = Math.clamp((now - sound.tick()) / (float) SoundMarks.LASTS_TICKS, 0f, 1f);
-			int alpha = Math.round(255 * (1f - age * 0.8f));
+			// Fainter than a mob's dot from the start: a ring says something was heard, not that it is there.
+			int alpha = Math.round(180 * (1f - age * 0.8f));
 			int colour = (alpha << 24) | (sound.colour() & 0x00FFFFFF);
 			// In blocks; the radar is a little under a pixel to the block.
 			double radius = sound.big() ? 5.0 + 3.0 * age : 3.0 + 2.0 * age;

@@ -78,18 +78,22 @@ public final class RadarBesideMap implements FabricClientGameTest {
 			check(overlay(RADAR).offsetY == padding, "alone, the radar is not in the corner: " + overlay(RADAR).offsetY);
 
 			// A groan six blocks west is a red ring there; the player's own burp six blocks east is
-			// nothing, as their own client already played it to them.
+			// nothing, as their own client already played it to them, and nor is a zombie's footstep
+			// six blocks north: the mob is a dot on the radar already.
 			double playerX = server.computeOnServer(s -> {
 				var player = connection.getServerPlayer();
 				player.level().playSound(player, player.getX() + 6, player.getY(), player.getZ(),
 					SoundEvents.PLAYER_BURP, SoundSource.PLAYERS, 1f, 1f);
 				player.level().playSound(null, player.getX() - 6, player.getY(), player.getZ(),
 					SoundEvents.ZOMBIE_AMBIENT, SoundSource.HOSTILE, 1f, 1f);
+				player.level().playSound(null, player.getX(), player.getY(), player.getZ() - 6,
+					SoundEvents.ZOMBIE_STEP, SoundSource.HOSTILE, 1f, 1f);
 				return player.getX();
 			});
 			context.waitFor(client -> !marks(0xFF3333).isEmpty());
 			List<double[]> groan = context.computeOnClient(client -> marks(0xFF3333));
 			check(groan.size() >= 4, "the sound is a dot, not a ring: " + groan.size() + " points");
+			check(groan.size() <= 8, "a footstep was marked as well as the groan: " + groan.size() + " points");
 			double ringX = groan.stream().mapToDouble(p -> p[0]).average().orElse(0);
 			check(Math.abs(ringX - (playerX - 6)) < 1.5, "the ring is not where the sound was: " + ringX + " for " + (playerX - 6));
 			check(context.computeOnClient(client -> marks(0x3399FF)).isEmpty(), "the player's own sound was marked on their radar");

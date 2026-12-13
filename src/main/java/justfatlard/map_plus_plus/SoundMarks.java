@@ -33,7 +33,7 @@ public final class SoundMarks {
 	/** The most sounds one level keeps; a ring, so the oldest goes first. */
 	private static final int KEPT = 128;
 	/** The most marks one radar draws at once. */
-	private static final int MOST = 10;
+	private static final int MOST = 5;
 	/** Two sounds of one kind this close together are one mark: a zombie's footsteps, not a trail of them. */
 	private static final double SAME_SPOT = 2.5;
 
@@ -66,7 +66,7 @@ public final class SoundMarks {
 	public static void sent(ServerLevel level, Entity except, double x, double y, double z,
 	                        Holder<SoundEvent> sound, SoundSource source, float volume) {
 		int colour = colourOf(source);
-		if (colour == 0 || !worthKeeping(level)) return;
+		if (colour == 0 || footstep(sound) || !worthKeeping(level)) return;
 		keep(level, new Heard(x, y, z, colour, false, level.getServer().getTickCount(), causedBy(except), sound.value().getRange(volume)));
 	}
 
@@ -115,6 +115,11 @@ public final class SoundMarks {
 			     LevelEvent.SOUND_FROSTBITE_TO_ZOMBIE, LevelEvent.SOUND_DROWNED_TO_ZOMBIE -> SoundSource.HOSTILE;
 			default -> null;
 		};
+	}
+
+	/** A creature's steps: what made them is a dot on the radar already, and a walking mob would ring at every one. */
+	private static boolean footstep(Holder<SoundEvent> sound) {
+		return sound.value().location().getPath().endsWith(".step");
 	}
 
 	private static boolean worthKeeping(ServerLevel level) {
