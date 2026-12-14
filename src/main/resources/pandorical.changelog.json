@@ -3,6 +3,9 @@
 		"Maps and compasses get slots of their own on the inventory screen, and a map sitting in its slot draws itself as a minimap in the corner while your hands stay free."
 	],
 	"versions": {
+		"1.0.19": [
+			"A Mob Sight or Block Magnet radar sits in a corner of the minimap by default, one compass in the corner instead of a needle on the map and a second compass under it."
+		],
 		"1.0.18": [
 			"Sound rings on the compass radar are quieter: no ring for a creature's footsteps, since it shows as a dot already, at most five at once, and each fainter from the start."
 		],
