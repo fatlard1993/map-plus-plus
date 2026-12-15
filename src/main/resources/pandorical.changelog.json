@@ -30,8 +30,7 @@
 		],
 		"1.0.10": [
 			"The mods that do the same job are listed as conflicts, so the loader says so at startup, and the readme says why.",
-			"A player who turned off Show me on maps is left off the minimap too.",
-			"An older Pandorical no longer keeps this out of a server: everyone shows on the minimap until Pandorical has the choice."
+			"A player who turned off Show me on maps is left off the minimap too."
 		],
 		"1.0.9": [
 			"Mob sight dots glide across the minimap, sent twice a second instead of every tick a mob moves.",
@@ -41,8 +40,6 @@
 		],
 		"1.0.8": [
 			"Nether maps show the ground at your height, and stand it up framed on the floor.",
-			"Mob sight looks for what is on the map five times a second, once per map however many carry it, and the dots still move every tick.",
-			"A slotted block magnet is read once, not every tick the minimap asks.",
 			"Mob sight looks again as soon as a scrolling map moves, so the new strip's mobs don't arrive late."
 		],
 		"1.0.7": [
