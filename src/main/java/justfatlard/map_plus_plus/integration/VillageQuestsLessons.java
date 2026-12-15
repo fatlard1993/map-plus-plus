@@ -215,7 +215,7 @@ public final class VillageQuestsLessons {
 				Items.COMPASS, stack -> stack.is(Items.COMPASS) && isBoundCompass(stack), 8),
 
 			new LessonApi.Lesson(
-				"Something you would never think to try. Bring me a compass - a plain one, nothing on it - and leave it with me a "
+				"Something you would never think to try. Bring me a compass, a plain one with nothing on it, and leave it with me a "
 					+ "moment. Nobody does anything with a compass but follow it, so nobody ever finds out what else one will hold.",
 				"bring {name} a plain compass",
 				"Blue is people. Red is what wants you dead. Green eats grass.",
