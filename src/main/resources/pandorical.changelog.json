@@ -20,14 +20,12 @@
 			"Sounds nearby show on the compass radar for a moment as small rings, coloured by what made them, and can be turned off in the Map++ settings."
 		],
 		"1.0.14": [
-			"Runs on Minecraft 26.4, and builds against Fabric API 0.169.2 and Loader 0.20.1, the suite's pin."
+			"Runs on Minecraft 26.4."
 		],
 		"1.0.13": [
 			"The demo's guide is Cartographer as a villager, where npcd is installed."
 		],
 		"1.0.12": [
-			"Describes itself in one short line of what it adds.",
-			"Builds against Fabric API 0.168.0 and Loader 0.20.1, the suite's pin.",
 			"The build names a missing minedew-fishing checkout instead of failing on a missing package."
 		],
 		"1.0.11": [
@@ -52,9 +50,6 @@
 		],
 		"1.0.7": [
 			"A demo to play in PvP Dimensions' onboarding."
-		],
-		"1.0.6": [
-			"Drop changelog notes for changes nothing in the game shows."
 		],
 		"1.0.2": [
 			"Mob Sight can actually be got: it sits in loot, trades and treasure alongside Block Magnet.",
