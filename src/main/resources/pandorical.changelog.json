@@ -1,6 +1,6 @@
 {
 	"overview": [
-		"Maps and compasses get slots of their own on the inventory screen, and a map sitting in its slot draws itself as a minimap in the corner while your hands stay free."
+		"Maps and compasses get slots of their own on the inventory screen, and a map sitting in its slot draws itself as a minimap in the corner while your hands stay free. The cartography table copies lodestone compasses and marks a map where a compass points."
 	],
 	"group": "On your screen",
 	"versions": {
