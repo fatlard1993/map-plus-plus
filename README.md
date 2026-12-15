@@ -1,6 +1,6 @@
 # Map++
 
-A Minecraft Fabric mod. Maps and compasses get slots of their own, and an equipped map becomes a minimap you can actually read.
+Maps and compasses get slots of their own, and an equipped map becomes a minimap you can actually read.
 
 ## Screenshots
 
@@ -22,7 +22,7 @@ A map in the slot is drawn in a screen corner, updating as you move.
 
 **Your own marker is vanilla's.** The same white arrow the game draws on a held map, rotated to your heading, so there is nothing new to learn about reading it.
 
-**Other players are diamonds.** Anyone standing inside the area the map covers shows as a diamond in the colour their dot has on the locator bar, whether or not they carry the map and whether or not your compass has Mob Sight. Spectators and invisible players are left off, the way the locator bar leaves them off. So is anyone who turned off "Show me on maps" on Pandorical's page of their settings.
+**Other players are diamonds.** Anyone standing inside the area the map covers shows as a diamond in the colour their dot has on the locator bar, whether or not they carry the map and whether or not your compass has Mob Sight (a compass enchantment; see [Enchantments](#enchantments)). Spectators and invisible players are left off, the way the locator bar leaves them off. So is anyone who turned off "Show me on maps" on Pandorical's page of their settings.
 
 **Places other mods mark are on it too.** Shared places from TP Me Plz, portals from Player Portals, ships from Big Boats and photos from Redstone Photography, each where it is on the map; with Web Map on the server, the homes, villages, map signs and beacons it shows as well. Your own private TP Me Plz places show on your map and nobody else's. Anything another mod publishes to Pandorical's map markers shows up the same way, with nothing to install here. Places with a banner on the web map get a banner here, the rest a small square in their colour. "Minimap shows places" in the Map++ settings turns them off. Nothing is shown to a player still at a password pen, and a home is left off while its owner hides from maps.
 
@@ -61,9 +61,8 @@ A map in an item frame on the floor can stand up as the land it shows. Sneak and
 - **What the map sees, it shows.** Blocks a map looks through, glass among them, are left out; so is the grass and fern carpeting the ground, which at this size would only be a speckle over every field.
 - **Markers float over the ground they mark.** Banners and the compass X's from the cartography table sit just above the land beneath them rather than inside a hill.
 - **The frame remembers, not the map.** The setting survives a restart, and swapping the map in that frame stands the new one up too.
-- **A map drawn under a roof stands up its slice.** Each part of a Nether map stands up as the ground it showed, read down from the height it was sliced at: the room you walked through with its walls, the lava sea below the ledge. Parts drawn before this version, which kept no slice heights, rise as a flat slab of netherrack until they are drawn again.
+- **A map drawn under a roof stands up its slice.** Each part of a Nether map stands up as the ground it showed, read down from the height it was sliced at: the room you walked through with its walls, the lava sea below the ledge.
 - **Far-off maps work.** The ground is read from the saved world without loading it, so a map of somewhere a thousand blocks away stands up on your floor at home.
-- **Detail where you can see it.** Up close every block is drawn; from across the room the model is drawn coarser, which at that distance looks the same and costs a fraction as much.
 
 ### Map tables
 
@@ -74,8 +73,6 @@ Maps framed side by side on the floor are one table, and redstone stands the who
 - **One floor for the whole table.** The maps stand from the lowest floor any of them needs, so a coast on one map meets the sea on the next at the same height rather than a step at the seam.
 - **Adding a map to a table that is on stands it up** as it goes in.
 
-Only players with Pandorical see the model. Everyone else sees the map lying flat, as it always did.
-
 ## Enchantments
 
 **Scroll**, one level, for maps. An ordinary map is a picture of where it was made: walk far enough and you fall off the edge of it, and the only cure is to make a second one and carry both. A scroll map in the map slot re-centres itself on you, so the minimap is always about where you are. It does this only from the slot: in your hand it is an ordinary map and stays where it was drawn. A locked map, or a map of another dimension, stays put too.
@@ -84,34 +81,43 @@ A map with something drawn on it goes in the enchanting table, which offers Scro
 
 It re-centres in place, under the same map id, so the item in your inventory is never swapped and the world does not accumulate an abandoned map every few hundred blocks. Re-centring costs the picture — the new one starts blank and fills in as vanilla's scan catches up — so it happens as rarely as it can while still keeping you on the map: only once you are three quarters of the way to an edge, and then it puts you back in the middle with the whole width to cross before it is needed again.
 
-**Block Magnet**, for compasses, up to level III. Use the compass on any block and it takes that block up: from then on it points to the nearest other block of the same kind, within 32 blocks. Each level lets it feel for one more kind at once: Block Magnet III can seek diamond, iron and gold together, and points at the nearest of any of them. Use it on a kind it is not seeking and it takes that up too, letting go of the kind it took up first when it has no room. Use it on the same kind three times running and it lets go of the rest and seeks that one alone; the second time, it tells you once more will do it. The compass lists what it seeks, each in the colour it has on the radar. The block you used it on does not count, and neither does the rest of its vein, so used on one diamond ore it points to the next vein rather than to the ore beside the one in front of you. It looks again every second while it is in your hand or the compass slot, so it keeps up as you move and moves on as you dig out what it found; with nothing in reach it spins. In the compass slot it becomes a radar, the same one Mob Sight draws, from the moment it is slotted: every block it feels within 32 is a blip, magenta, cyan or white by which kind it is, dimmed when it is well above or below you, with the gold marker on the nearest. With a map in the other slot the radar sits beside the minimap, and the blocks are dots on the minimap as well. A compass carrying both Block Magnet and Mob Sight shows the blocks and the mobs together. A plain right-click on a chest or door still opens it, as ever; sneak to take one up instead. Sneak and use it in the air to make it let go.
+**Block Magnet**, for compasses, up to level III. Use the compass on any block and it takes that block up: from then on it points to the nearest other block of the same kind, within 32 blocks.
 
-The enchanting table offers Block Magnet I from its top row; II and III come from combining at an anvil. It is also found on books in loot and sold by librarians.
+- **Levels.** Each level lets it feel for one more kind at once: Block Magnet III can seek diamond, iron and gold together, and points at the nearest of any of them. Use it on a kind it is not seeking and it takes that up too, letting go of the kind it took up first when it has no room.
+- **Seeking one kind alone.** Use it on the same kind three times running and it lets go of the rest and seeks that one alone; the second time, it tells you once more will do it. The compass lists what it seeks, each in the colour it has on the radar.
+- **Not the vein in front of you.** The block you used it on does not count, and neither does the rest of its vein, so used on one diamond ore it points to the next vein rather than to the ore beside the one in front of you. It looks again every second while it is in your hand or the compass slot, so it keeps up as you move and moves on as you dig out what it found; with nothing in reach it spins.
+- **Radar.** In the compass slot it becomes a radar, the same one Mob Sight draws, from the moment it is slotted: every block it feels within 32 is a blip, magenta, cyan or white by which kind it is, dimmed when it is well above or below you, with the gold marker on the nearest. With a map in the other slot the radar sits beside the minimap, and the blocks are dots on the minimap as well. A compass carrying both Block Magnet and Mob Sight shows the blocks and the mobs together.
+- **Sneak to take up, sneak to let go.** A plain right-click on a chest or door still opens it, as ever; sneak to take one up instead. Sneak and use it in the air to make it let go.
 
-**Mob Sight**, for compasses: from the enchanting table, or a book from loot or a librarian put on at an anvil. A recovery compass takes it too. With it in the compass slot and a map in the other, the whole area the map covers is scanned each tick and the 50 mobs nearest you are shown as coloured dots on the minimap: blue for villagers, red for hostiles, green for passive animals, orange for everything else. The settings can hide the red dots, and the green and orange ones; villager dots always show.
+**Mob Sight**, for compasses. A recovery compass takes it too. With it in the compass slot and a map in the other, the whole area the map covers is scanned each tick and the 50 mobs nearest you are shown as coloured dots on the minimap: blue for villagers, red for hostiles, green for passive animals, orange for everything else. The settings can hide the red dots, and the green and orange ones; villager dots always show.
 
-The compass also draws its own ground, beside the map or, with no map, alone in the corner: a radar 64 pixels across, 32 blocks to the rim, turned so that straight up is the way you are facing. Up to 64 of whatever is nearest shows on it, in the same colours and under the same settings, each dot sized by how big the mob is and dimmed when it is well above or below you; other players show among them as diamonds. A gold needle points at whatever the compass points at, its head on the rim when that is out of range, and under the radar are the way you are facing and the distance. It takes the place of the needle a plain compass draws, and needs Pandorical.
+The compass also draws its own ground, beside the map or, with no map, alone in the corner: a radar 64 pixels across, 32 blocks to the rim, turned so that straight up is the way you are facing. Up to 64 of whatever is nearest shows on it, in the same colours and under the same settings, each dot sized by how big the mob is and dimmed when it is well above or below you; other players show among them as diamonds. A gold needle points at whatever the compass points at, its head on the rim when that is out of range, and under the radar are the way you are facing and the distance. It takes the place of the needle a plain compass draws.
 
 **What was that?** A sound within the radar's 32 blocks is a small ring on it where it came from, there for two seconds, opening out and fading as it goes: red for a hostile mob, green for an animal, blue for another player, yellow for a block, a door or a chest or a lever, or a block broken. An explosion is a larger ring, in orange. Rain, thunder, music and ambience are left off, and so are the sounds you make yourself. A ring is dimmed like a dot when the sound was well above or below you, and a mob's footsteps make no ring at all, since the mob is a dot there already. No more than five rings show at once, each fainter than a dot. Only the sounds the server sends are marked, the ones that really happened, never the ambience a client plays for itself, and only when you would have been near enough to hear them. Any radar shows them, Mob Sight's or Block Magnet's.
 
-A compass goes in the enchanting table: it is as enchantable as a book, and Block Magnet and Mob Sight are what it can be offered.
+A compass goes in the enchanting table: it is as enchantable as a book, and Block Magnet and Mob Sight are what it can be offered. The table offers Block Magnet I from its top row; II and III come from combining at an anvil. Both are also found on books in loot and sold by librarians, for an anvil.
+
+## Settings
+
+Every minimap setting is the player's own, on the Map++ page of Pandorical's mod menu: which corner it sits in (top right by default), its size (50 to 200 pixels, default 100) and its padding in from the screen edge (0 to 20 pixels, default 5), its zoom (5 to 40 tenths, default 10, which shows the whole map; more shows less of it, closer), whether the facing-and-coordinates line shows under it, and whether hostile and other mobs are drawn on it. Those last three are on until turned off. The needle and the radar sit in the same corner with the same padding, and the two mob switches apply to the radar too. With a map there as well, the radar goes stacked past the map (the default) or side by side with it; side by side keeps a large minimap and its radar on a short screen. Sounds on the radar can be turned off; they are on until then. Each player's choices are kept by Pandorical on the server, so they follow the player and never touch anyone else's map.
 
 ## Details Worth Knowing
 
 - **Compasses cost nuggets.** The recipe is four iron nuggets around a redstone rather than four ingots, because a compass you are expected to keep equipped should not cost most of an iron block.
-- **A slotted map counts as carried.** Vanilla checks your inventory every tick to decide whether you still have the map it is tracking, and a slot it does not know about reads as empty - which dropped you from tracking each tick, so no position marker was ever sent. The check is taught to look in the slots.
 - **The slots survive death.** They are inventory, and they come back the way the rest of your inventory does — with [Dead Heads](https://github.com/fatlard1993/dead-heads) installed, into the head with everything else, and back into the same slots when you collect it.
 - **A death compass goes straight to the compass slot** where Dead Heads is installed, moving any ordinary compass down into the pack rather than throwing it away.
 
-## Pandorical
+## For server owners
+
+### Pandorical
 
 Map++ is one of the most Pandorical-dependent mods in this suite. The slots are registered through Pandorical's player-inventory API, which patches the vanilla inventory screen to add and persist them; the minimap, the needle and the radar are Pandorical HUD overlays, pushed from the server as you move and as the map data changes.
 
 Map++ needs Pandorical, installed on the server alongside it. **Pandorical must be installed client-side as well for any of this to appear.** Without it there are no extra slots and no minimap. No Map++ jar is needed on a client.
 
-## Settings
+Only players with Pandorical see a framed map stand up as a model, and only they get Mob Sight's radar. Everyone else sees the map lying flat, as it always did.
 
-Every minimap setting is the player's own, on the Map++ page of Pandorical's mod menu: which corner it sits in (top right by default), its size (50 to 200 pixels, default 100) and its padding in from the screen edge (0 to 20 pixels, default 5), its zoom (5 to 40 tenths, default 10, which shows the whole map; more shows less of it, closer), whether the facing-and-coordinates line shows under it, and whether hostile and other mobs are drawn on it. Those last three are on until turned off. The needle and the radar sit in the same corner with the same padding, and the two mob switches apply to the radar too. With a map there as well, the radar goes stacked past the map (the default) or side by side with it; side by side keeps a large minimap and its radar on a short screen. Sounds on the radar can be turned off; they are on until then. Each player's choices are kept by Pandorical on the server, so they follow the player and never touch anyone else's map.
+### Default minimap settings
 
 `config/map-plus-plus.properties`, generated on first run, holds what a player gets for the corner, size and padding before they have chosen:
 
@@ -121,14 +127,14 @@ Every minimap setting is the player's own, on the Map++ page of Pandorical's mod
 | `minimap_size` | `100` | Size in pixels |
 | `minimap_padding` | `5` | Padding from the screen edge in pixels |
 
-## Works with other mods
+### Works with other mods
 
 Xaero's Minimap draws a minimap too, so with it installed you would have two in the corner; its manifest lists it as a conflict, so the loader says so at startup.
 
-## Development
+### Development
 
 Installing and the map of the source are in [DEVELOPMENT.md](DEVELOPMENT.md).
 
-## License
+### License
 
 MIT, see [LICENSE](LICENSE).
