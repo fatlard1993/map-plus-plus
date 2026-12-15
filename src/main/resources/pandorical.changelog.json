@@ -23,7 +23,7 @@
 			"Runs on Minecraft 26.4."
 		],
 		"1.0.13": [
-			"The demo's guide is Cartographer as a villager, where npcd is installed."
+			"Cartographer, a villager, meets you in its demo."
 		],
 		"1.0.12": [
 			"The build names a missing minedew-fishing checkout instead of failing on a missing package."
@@ -43,7 +43,7 @@
 			"Mob sight looks again as soon as a scrolling map moves, so the new strip's mobs don't arrive late."
 		],
 		"1.0.7": [
-			"A demo to play in PvP Dimensions' onboarding."
+			"A short demo to play, from Play demo on its page in the mod menu."
 		],
 		"1.0.2": [
 			"Mob Sight can actually be got: it sits in loot, trades and treasure alongside Block Magnet.",
