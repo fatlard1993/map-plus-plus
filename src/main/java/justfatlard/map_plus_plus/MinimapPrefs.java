@@ -41,6 +41,7 @@ public final class MinimapPrefs {
 				MapPlusPlusConfig.getPosition().name().toLowerCase(Locale.ROOT))
 			.onChange(MinimapPrefs::changed);
 		size = group.number("minimapSize", "Minimap size", 50, 200, 10, MapPlusPlusConfig.getMinimapSize())
+			.describe("Pixels across")
 			.onChange(MinimapPrefs::changed);
 		padding = group.number("minimapPadding", "Minimap padding", 0, 20, 1, MapPlusPlusConfig.getMinimapPadding())
 			.describe("Pixels in from the edge of the screen")
