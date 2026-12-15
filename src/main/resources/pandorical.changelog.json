@@ -4,6 +4,10 @@
 	],
 	"group": "On your screen",
 	"versions": {
+		"1.0.20": [
+			"Names the mods that do the same job as conflicts, so the loader says so at startup, and the readme says why.",
+			"The cartography table copies a lodestone compass onto a plain one, and marks a map with an X where a compass points; and a compass costs four iron nuggets around a redstone."
+		],
 		"1.0.19": [
 			"A Mob Sight or Block Magnet radar sits in a corner of the minimap by default, one compass in the corner instead of a needle on the map and a second compass under it."
 		],
