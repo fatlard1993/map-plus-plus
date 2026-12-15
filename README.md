@@ -14,7 +14,7 @@ Here a map and a compass each get **a slot of their own** on the inventory scree
 
 ## The Slots
 
-Two extra squares on the vanilla inventory screen: one that takes a map, one that takes a compass — regular, lodestone, or recovery. Any map with something drawn on it goes in the map slot, the explorer maps included; a blank map does not, since there is nothing on it to show. Shift-clicking a map or compass in your inventory puts one in its slot when the slot is empty, the way armour goes on, and shift-clicking it there takes it back out. They persist across sessions and across deaths, and they are ordinary inventory as far as everything else is concerned.
+Two extra squares on the vanilla inventory screen: one that takes a map, one that takes a compass: regular, lodestone, or recovery. Any map with something drawn on it goes in the map slot, the explorer maps included; a blank map does not, since there is nothing on it to show. Shift-clicking a map or compass in your inventory puts one in its slot when the slot is empty, the way armour goes on, and shift-clicking it there takes it back out. They persist across sessions and across deaths, and they are ordinary inventory as far as everything else is concerned.
 
 ## The Minimap
 
@@ -79,7 +79,7 @@ Maps framed side by side on the floor are one table, and redstone stands the who
 
 A map with something drawn on it goes in the enchanting table, which offers Scroll from its middle rows up; it is also found on books in loot and sold by librarians, for an anvil.
 
-It re-centres in place, under the same map id, so the item in your inventory is never swapped and the world does not accumulate an abandoned map every few hundred blocks. Re-centring costs the picture — the new one starts blank and fills in as vanilla's scan catches up — so it happens as rarely as it can while still keeping you on the map: only once you are three quarters of the way to an edge, and then it puts you back in the middle with the whole width to cross before it is needed again.
+It re-centres in place, under the same map id, so the item in your inventory is never swapped and the world does not accumulate an abandoned map every few hundred blocks. Re-centring costs the picture, since the new one starts blank and fills in as vanilla's scan catches up, so it happens as rarely as it can while still keeping you on the map: only once you are three quarters of the way to an edge, and then it puts you back in the middle with the whole width to cross before it is needed again.
 
 **Block Magnet**, for compasses, up to level III. Use the compass on any block and it takes that block up: from then on it points to the nearest other block of the same kind, within 32 blocks.
 
@@ -104,7 +104,7 @@ Every minimap setting is the player's own, on the Map++ page of Pandorical's mod
 ## Details Worth Knowing
 
 - **Compasses cost nuggets.** The recipe is four iron nuggets around a redstone rather than four ingots, because a compass you are expected to keep equipped should not cost most of an iron block.
-- **The slots survive death.** They are inventory, and they come back the way the rest of your inventory does — with [Dead Heads](https://github.com/fatlard1993/dead-heads) installed, into the head with everything else, and back into the same slots when you collect it.
+- **The slots survive death.** They are inventory, and they come back the way the rest of your inventory does. With [Dead Heads](https://github.com/fatlard1993/dead-heads) installed they go into the head with everything else, and come back into the same slots when you collect it.
 - **A death compass goes straight to the compass slot** where Dead Heads is installed, moving any ordinary compass down into the pack rather than throwing it away.
 
 ## For server owners
