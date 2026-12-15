@@ -131,6 +131,8 @@ Only players with Pandorical see a framed map stand up as a model, and only they
 
 Xaero's Minimap draws a minimap too, so with it installed you would have two in the corner; its manifest lists it as a conflict, so the loader says so at startup.
 
+JourneyMap and VoxelMap draw a minimap too. Each is listed as a conflict in this mod's manifest, so the loader says so at startup.
+
 ### Development
 
 Installing and the map of the source are in [DEVELOPMENT.md](DEVELOPMENT.md).
