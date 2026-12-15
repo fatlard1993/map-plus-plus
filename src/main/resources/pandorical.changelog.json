@@ -28,9 +28,6 @@
 		"1.0.12": [
 			"The build names a missing minedew-fishing checkout instead of failing on a missing package."
 		],
-		"1.0.11": [
-			"A mod menu icon: the minimap as the HUD draws it, a village, woods and a beach in map colours round the white player arrow, a compass over its corner."
-		],
 		"1.0.10": [
 			"The mods that do the same job are listed as conflicts, so the loader says so at startup, and the readme says why.",
 			"A player who turned off Show me on maps is left off the minimap too.",
