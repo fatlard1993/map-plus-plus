@@ -1,7 +1,5 @@
 package justfatlard.map_plus_plus.gametest;
 
-import justfatlard.map_plus_plus.Main;
-import justfatlard.map_plus_plus.inventory.MapPlusPlusInventory;
 import justfatlard.pandorical.api.PandoricalApi;
 import justfatlard.pandorical.gametest.Pictures;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -14,26 +12,20 @@ import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.GlobalPos;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.decoration.ItemFrame;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.item.MapItem;
-import net.minecraft.world.item.component.LodestoneTracker;
 import net.minecraft.world.level.block.Blocks;
 
-import java.util.Optional;
 
 /**
- * The pictures for the readme and the mod page: the minimap in the corner with a map and a compass
- * in their slots, and a framed map standing up as the land it shows.
+ * The picture for the readme and the mod page: a framed map standing up as the land it shows.
  *
  * <p>In a generated world rather than the flat one the other tests use: a relief of flat ground is
- * a flat slab, which says nothing about what this does. Run it under xvfb-run; the frames land in
+ * a flat slab, which says nothing about what this does. Run it under xvfb-run; the frame lands in
  * build/run/clientGameTest/screenshots.
  */
 public final class Showcase implements FabricClientGameTest {
@@ -62,29 +54,8 @@ public final class Showcase implements FabricClientGameTest {
 			server.runCommand("weather clear");
 			server.runCommand("time set noon");
 
-			minimap(context, server, connection);
 			relief(context, server, connection);
 		}
-	}
-
-	/** The minimap as a player sees it: a map in the slot, a compass beside it, the HUD left alone. */
-	private void minimap(ClientGameTestContext context, TestServerContext server,
-			TestServerConnection connection) {
-		server.runOnServer(s -> {
-			ServerPlayer player = connection.getServerPlayer();
-			BlockPos here = player.blockPosition();
-			ItemStack map = MapItem.create(s.overworld(), here.getX(), here.getZ(), (byte) 1, true, false);
-			PandoricalApi.playerInventory().setSlot(player, Main.SLOTS_NAMESPACE, MapPlusPlusInventory.MAP_SLOT, map);
-
-			// A compass pointing at somewhere on the map, so the minimap has a target to mark.
-			ItemStack compass = new ItemStack(Items.COMPASS);
-			compass.set(DataComponents.LODESTONE_TRACKER, new LodestoneTracker(
-				Optional.of(GlobalPos.of(s.overworld().dimension(), here.offset(90, 0, -60))), false));
-			PandoricalApi.playerInventory().setSlot(player, Main.SLOTS_NAMESPACE, MapPlusPlusInventory.COMPASS_SLOT, compass);
-		});
-		// The map draws as vanilla scans it, a strip at a time: give it long enough to fill in.
-		context.waitTicks(200);
-		shoot(context, "minimap");
 	}
 
 	/** A map framed on the ground, stood up as the land it shows. */
@@ -146,11 +117,12 @@ public final class Showcase implements FabricClientGameTest {
 		// sent its relief on the next sweep: a couple of seconds, not a couple of ticks. The wait
 		// also lets vanilla's own scan colour the map in, a strip at a time.
 		context.waitTicks(260);
-		// Three distances in one run: the relief's size on screen is not something to guess at.
+		// Two distances in one run: the relief's size on screen is not something to guess at. From
+		// three blocks back is the readme's relief; from four is there to set beside it.
 		for (int[] shot : new int[][] {{3, 1, 16}, {4, 1, 20}}) {
 			stand(server, plinth.getX() + 0.5, plinth.getY() + shot[1], plinth.getZ() + shot[0], 180, shot[2]);
 			context.waitTicks(20);
-			shoot(context, "map-relief-" + shot[0]);
+			shoot(context, shot[0] == 3 ? "relief" : "map-relief-" + shot[0]);
 		}
 	}
 
