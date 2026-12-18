@@ -4,7 +4,7 @@
 
 Maps and compasses get slots of their own, and an equipped map becomes a minimap you can actually read.
 
-![A map framed on the floor, standing up as the land it shows: a river through low hills, cut through down the sides](relief.png)
+![A map framed on the floor, standing up as the land it shows: a river through low hills, cut through down the sides](screenshots/relief.jpg)
 
 ## What this mod does
 
