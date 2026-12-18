@@ -1,6 +1,6 @@
 # Map++
 
-<a href="https://fatlard1993.github.io/ender-index/mod/github/fatlard1993/map-plus-plus"><img src="https://fatlard1993.github.io/ender-index/badge.svg" alt="Listed on ender index" height="20"></a>
+<a href="https://fatlard1993.github.io/ender-index/mod/github/fatlard1993/map-plus-plus"><img src="https://fatlard1993.github.io/ender-index/badge.svg" alt="Get it on ender index"></a>
 
 Maps and compasses get slots of their own, and an equipped map becomes a minimap you can actually read.
 
