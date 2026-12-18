@@ -4,21 +4,19 @@
 
 Maps and compasses get slots of their own, and an equipped map becomes a minimap you can actually read.
 
-## Screenshots
-
 ![A map framed on the floor, standing up as the land it shows: a river through low hills, cut through down the sides](relief.png)
 
-## What This Mod Does
+## What this mod does
 
 A map is a thing you hold, which means it is a thing you are not holding a sword with. Carrying one costs a hotbar slot and every glance at it costs the use of your hand, so in practice nobody navigates by map: they make one, look at it once, and put it in a chest.
 
 Here a map and a compass each get **a slot of their own** on the inventory screen, and a map sitting in that slot draws itself in the corner of your screen, live, while your hands stay free.
 
-## The Slots
+## The slots
 
 Two extra squares on the vanilla inventory screen: one that takes a map, one that takes a compass: regular, lodestone, or recovery. Any map with something drawn on it goes in the map slot, the explorer maps included; a blank map does not, since there is nothing on it to show. Shift-clicking a map or compass in your inventory puts one in its slot when the slot is empty, the way armour goes on, and shift-clicking it there takes it back out. They persist across sessions and across deaths, and they are ordinary inventory as far as everything else is concerned.
 
-## The Minimap
+## The minimap
 
 A map in the slot is drawn in a screen corner, updating as you move.
 
@@ -26,7 +24,7 @@ A map in the slot is drawn in a screen corner, updating as you move.
 
 **Other players are diamonds.** Anyone standing inside the area the map covers shows as a diamond in the colour their dot has on the locator bar, whether or not they carry the map and whether or not your compass has Mob Sight (a compass enchantment; see [Enchantments](#enchantments)). Spectators and invisible players are left off, the way the locator bar leaves them off. So is anyone who turned off "Show me on maps" on Pandorical's page of their settings.
 
-**Places other mods mark are on it too.** Shared places from TP Me Plz, portals from Player Portals, ships from Big Boats and photos from Redstone Photography, each where it is on the map; with Web Map on the server, the homes, villages, map signs and beacons it shows as well. Your own private TP Me Plz places show on your map and nobody else's. Anything another mod publishes to Pandorical's map markers shows up the same way, with nothing to install here. Places with a banner on the web map get a banner here, the rest a small square in their colour. "Minimap shows places" in the Map++ settings turns them off. Nothing is shown to a player still at a password pen, and a home is left off while its owner hides from maps.
+**Places other mods mark are on it too.** Shared places from [TP Me Plz](https://github.com/fatlard1993/tp-me-plz), portals from [Player Portals](https://github.com/fatlard1993/player-portals), ships from [Big Boats](https://github.com/fatlard1993/big-boats) and photos from [Redstone Photography](https://github.com/fatlard1993/redstone-photography), each where it is on the map; with [Web Map](https://github.com/fatlard1993/web-map) on the server, the homes, villages, map signs and beacons it shows as well. Your own private TP Me Plz places show on your map and nobody else's. Anything another mod publishes to Pandorical's map markers shows up the same way, with nothing to install here. Places with a banner on the web map get a banner here, the rest a small square in their colour. "Minimap shows places" in the Map++ settings turns them off. Nothing is shown to a player [Spawn Lock](https://github.com/fatlard1993/spawn-lock) is still holding at the spawn, and a home is left off while its owner hides from maps.
 
 **A compass adds a bearing.** With one in the compass slot, the minimap gains a marker for whatever the compass is pointed at: a lodestone, your last death for a recovery compass, world spawn for a plain one. If that target is off the edge of the map it is clamped to the correct edge and turned outward, which is how vanilla draws an off-map decoration, so the direction is still readable when the distance is not.
 
@@ -36,15 +34,15 @@ The compass's own needle is drawn small in the bottom-left corner of the map, so
 
 **A radar and a map share the corner.** A Mob Sight or Block Magnet radar is not hidden by a map: it moves out of the map's way, stacked past it along the screen edge (under a map at the top of the screen, over one at the bottom) or beside it, as the player chooses. The map is the overview; the radar is what is close, and how far above or below.
 
-**The fishing minigame gets the screen.** While Minedew Fishing's minigame is up, the minimap, the needle and the radar all stand aside, and come back once it is over.
+**The fishing minigame gets the screen.** While [Minedew Fishing](https://github.com/fatlard1993/minedew-fishing)'s minigame is up, the minimap, the needle and the radar all stand aside, and come back once it is over.
 
-## Maps Under a Roof
+## Maps under a roof
 
 Vanilla draws a map in the Nether, or any other dimension with a ceiling, as brown noise: looking down from the top meets only the roof. Here such a map is drawn as a slice at the height of whoever holds it. Open floor below head height is drawn as the ground it is, shaded for its slopes, lava as lava; rock at head height is drawn as the walls around it. Walk a tunnel and the map shows the tunnel. Climb above the roof and the roof is drawn instead.
 
-The slice is taken where the holder stands, so one map filled in at two heights shows each part as it was seen. Each pixel's slice height is kept, which is what lets a framed Nether map stand up; see [Maps on the Floor](#maps-on-the-floor).
+The slice is taken where the holder stands, so one map filled in at two heights shows each part as it was seen. Each pixel's slice height is kept, which is what lets a framed Nether map stand up; see [Maps on the floor](#maps-on-the-floor).
 
-## The Cartography Table
+## The cartography table
 
 The table already copies a map onto a blank map and widens one with paper. It now does the same two things for compasses.
 
@@ -54,7 +52,7 @@ The table already copies a map onto a blank map and widens one with paper. It no
 
 The mark is the same one an explorer map carries for its target, stored on the item the same way, so it survives copying, framing and every vanilla client.
 
-## Maps on the Floor
+## Maps on the floor
 
 A map in an item frame on the floor can stand up as the land it shows. Sneak and use it with an empty hand and it rises out of the frame as a miniature of the ground it covers, block by block: trees standing on their trunks, lakes and rivers, beaches, rock breaking through a hillside, flowers as specks of colour. Every block is its own colour, tinted by its biome as the world tints it, and the sides of the model are a cut through the ground, grass over dirt over stone with whatever ore happens to be in the way. It stands on a slab four blocks thick under the lowest ground on the map. Do it again and it lies flat.
 
@@ -103,7 +101,7 @@ A compass goes in the enchanting table: it is as enchantable as a book, and Bloc
 
 Every minimap setting is the player's own, on the Map++ page of Pandorical's mod menu: which corner it sits in (top right by default), its size (50 to 200 pixels, default 100) and its padding in from the screen edge (0 to 20 pixels, default 5), its zoom (5 to 40 tenths, default 10, which shows the whole map; more shows less of it, closer), whether the facing-and-coordinates line shows under it, and whether hostile and other mobs are drawn on it. Those last three are on until turned off. The needle and the radar sit in the same corner with the same padding, and the two mob switches apply to the radar too. With a map there as well, the radar goes stacked past the map (the default) or side by side with it; side by side keeps a large minimap and its radar on a short screen. Sounds on the radar can be turned off; they are on until then. Each player's choices are kept by Pandorical on the server, so they follow the player and never touch anyone else's map.
 
-## Details Worth Knowing
+## Details worth knowing
 
 - **Compasses cost nuggets.** The recipe is four iron nuggets around a redstone rather than four ingots, because a compass you are expected to keep equipped should not cost most of an iron block.
 - **The slots survive death.** They are inventory, and they come back the way the rest of your inventory does. With [Dead Heads](https://github.com/fatlard1993/dead-heads) installed they go into the head with everything else, and come back into the same slots when you collect it.
@@ -115,7 +113,7 @@ Every minimap setting is the player's own, on the Map++ page of Pandorical's mod
 
 Map++ is one of the most Pandorical-dependent mods in this suite. The slots are registered through Pandorical's player-inventory API, which patches the vanilla inventory screen to add and persist them; the minimap, the needle and the radar are Pandorical HUD overlays, pushed from the server as you move and as the map data changes.
 
-Map++ needs Pandorical, installed on the server alongside it. **Pandorical must be installed client-side as well for any of this to appear.** Without it there are no extra slots and no minimap. No Map++ jar is needed on a client.
+Map++ needs [Fabric API](https://modrinth.com/mod/fabric-api) and [Pandorical](https://github.com/fatlard1993/pandorical), installed on the server alongside it. **Pandorical must be installed client-side as well for any of this to appear.** Without it there are no extra slots and no minimap. No Map++ jar is needed on a client.
 
 Only players with Pandorical see a framed map stand up as a model, and only they get Mob Sight's radar. Everyone else sees the map lying flat, as it always did.
 
@@ -131,9 +129,7 @@ Only players with Pandorical see a framed map stand up as a model, and only they
 
 ### Works with other mods
 
-Xaero's Minimap draws a minimap too, so with it installed you would have two in the corner; its manifest lists it as a conflict, so the loader says so at startup.
-
-JourneyMap and VoxelMap draw a minimap too. Each is listed as a conflict in this mod's manifest, so the loader says so at startup.
+Xaero's Minimap, JourneyMap and VoxelMap draw a minimap too, so with one installed you would have two in the corner. Each is listed as a conflict in this mod's manifest, so the loader says so at startup.
 
 ### Development
 
