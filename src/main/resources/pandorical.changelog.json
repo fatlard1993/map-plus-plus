@@ -4,6 +4,9 @@
 	],
 	"group": "On your screen",
 	"versions": {
+		"1.0.22": [
+			"The readme shows the mod at work in pictures that each earn their place, cropped to their subject and no heavier than a readme needs."
+		],
 		"1.0.20": [
 			"Names the mods that do the same job as conflicts, so the loader says so at startup, and the readme says why.",
 			"The cartography table copies a lodestone compass onto a plain one, and marks a map with an X where a compass points; and a compass costs four iron nuggets around a redstone."
