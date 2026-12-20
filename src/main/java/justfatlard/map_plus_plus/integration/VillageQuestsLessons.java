@@ -99,11 +99,10 @@ public final class VillageQuestsLessons {
 				/**
 				 * The fifth lesson hands Mob Sight over rather than asking for it.
 				 *
-				 * <p>It used to want a compass that already carried the enchantment, and told the
-				 * player to get one by putting a compass on an enchanting table - which has never
-				 * worked, because Mob Sight is not a table enchantment and for a long while was in
-				 * no obtainment tag at all. The cartographer gives it, which is also the better
-				 * lesson: they are showing you a thing nobody would think to try.
+				 * <p>It used to want a compass that already carried the enchantment, back when Mob
+				 * Sight was in no obtainment tag at all and the table would not offer it. The table
+				 * does now; the cartographer still gives it, which is the better lesson: they are
+				 * showing you a thing nobody would think to try.
 				 */
 				@Override
 				public void onLesson(ServerPlayer player, ServerLevel world, int beat, LessonApi.Teacher teacher) {
@@ -222,9 +221,9 @@ public final class VillageQuestsLessons {
 				"*grins, and sets a book down on the counter* There it is. Mob sight. Put it on at an anvil and the compass reads what "
 					+ "is moving near you, and puts them on the map as coloured dots. Blue for villagers, red for the hostile ones, "
 					+ "green for the animals, orange for whatever fits none of those.",
-				"You will not find that one on a table. It turns up in the odd book nobody reads, and a librarian will part with one if "
-					+ "you ask right. And it works from the slot, which is the point: you are not holding it, you are wearing it, and "
-					+ "the corner tells you what is behind the trees.",
+				"A table will offer it to a compass, if you ever think to put one on a table, and nobody does. Books turn up with it "
+					+ "too, and a librarian will part with one. And it works from the slot, which is the point: you are not holding it, "
+					+ "you are wearing it, and the corner tells you what is behind the trees.",
 				Items.COMPASS, stack -> stack.is(Items.COMPASS), 10),
 
 			new LessonApi.Lesson(
