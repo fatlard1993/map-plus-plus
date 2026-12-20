@@ -35,6 +35,7 @@ Two extra squares on the vanilla inventory screen: one that takes a map, one tha
 - [Maps under a roof, and the cartography table](docs/maps.md): how a map is drawn in the Nether, copying a lodestone compass, and marking a map with a compass.
 - [Maps on the floor](docs/maps-on-the-floor.md): a framed map standing up as the land it shows, and map tables run by redstone.
 - [Enchantments](docs/enchantments.md): Scroll, Block Magnet and Mob Sight, the radar and its sound rings, and where to get each.
+- [The cartographer will teach you](docs/cartographer.md): the six lessons a cartographer gives with [Village Quests](https://github.com/fatlard1993/village-quests), from the map slot to the recovery compass.
 
 ## For server owners
 
