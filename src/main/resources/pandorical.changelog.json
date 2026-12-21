@@ -4,6 +4,9 @@
 	],
 	"group": "On your screen",
 	"versions": {
+		"1.0.23": [
+			"The cartographer no longer tells you mob sight is never offered on an enchanting table, since a table offers it to a compass."
+		],
 		"1.0.20": [
 			"Names the mods that do the same job as conflicts, so the loader says so at startup, and the readme says why.",
 			"The cartography table copies a lodestone compass onto a plain one, and marks a map with an X where a compass points; and a compass costs four iron nuggets around a redstone."
