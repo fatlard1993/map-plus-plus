@@ -12,6 +12,8 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.resources.ResourceKey;
@@ -52,6 +54,8 @@ public class Main implements ModInitializer {
 	@Override
 	public void onInitialize() {
 		MapPlusPlusConfig.load();
+		Registry.register(BuiltInRegistries.LOOT_FUNCTION_TYPE, Identifier.fromNamespaceAndPath(MOD_ID, "scrap_of_paper"), ScrapOfPaperFunction.CODEC);
+		Finds.register();
 		// The table only offers enchantments to an item that is enchantable at all, which a compass and a map are not.
 		DefaultItemComponentEvents.MODIFY.register(context -> context.modify(
 			item -> item instanceof CompassItem || item == Items.RECOVERY_COMPASS || item == Items.FILLED_MAP,

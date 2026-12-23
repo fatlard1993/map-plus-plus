@@ -15,7 +15,8 @@
 			"justfatlard.map_plus_plus.gametest.ShiftClickSlots",
 			"justfatlard.map_plus_plus.gametest.SlotsReadAsTheirOwn",
 			"justfatlard.map_plus_plus.gametest.NetherSlice",
-			"justfatlard.map_plus_plus.gametest.Showcase"
+			"justfatlard.map_plus_plus.gametest.Showcase",
+			"justfatlard.map_plus_plus.gametest.PiglinsBarterScraps"
 		]
 	},
 	"depends": {

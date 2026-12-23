@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:barter",
+  "pools": [
+    {
+      "rolls": 1,
+      "condition": {
+        "type": "minecraft:random_chance",
+        "chance": 0.01
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:filled_map",
+          "modifier": {
+            "type": "map-plus-plus:scrap_of_paper",
+            "destination": "#map-plus-plus:on_scraps_of_paper"
+          }
+        }
+      ]
+    }
+  ]
+}

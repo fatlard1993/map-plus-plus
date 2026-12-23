@@ -15,3 +15,7 @@ The table already copies a map onto a blank map and widens one with paper. It no
 **A compass marks a map.** Put the map in the map slot and any compass in the other, and the map comes out with an X where the compass points: its lodestone, your last death for a recovery compass, world spawn for a plain one. The place has to be on the map (same dimension, inside its edges), or the table offers nothing, the way it offers nothing for a map that cannot be widened any further. The compass is not spent; the map has learned where it points, and it still points there. Mark the same map again with another compass and the X's add up, so one map can carry every lodestone you own.
 
 The mark is the same one an explorer map carries for its target, stored on the item the same way, so it survives copying, framing and every vanilla client.
+
+## A scrap of paper
+
+About one barter in a hundred, a piglin in the Nether adds a **Scrap of Paper**: a blank map with an X on it, and no word of what it marks. It is a bastion or a fortress, the nearest that no such paper has marked yet, never the one you are standing in and never much more than 2,500 blocks off. Walk there with it in the map slot and the way is drawn as you go. Where every place near has been marked, piglins have no more to give.

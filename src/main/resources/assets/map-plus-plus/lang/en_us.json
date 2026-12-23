@@ -7,5 +7,7 @@
   "message.map-plus-plus.block_magnet.none": "Seeking %s: none within %s blocks",
   "message.map-plus-plus.block_magnet.forgot": "The compass lets go",
   "message.map-plus-plus.block_magnet.alone": "Now seeking only %s",
-  "message.map-plus-plus.block_magnet.once_more": "%s (once more to seek only this)"
+  "message.map-plus-plus.block_magnet.once_more": "%s (once more to seek only this)",
+  "item.map-plus-plus.scrap_of_paper": "Scrap of Paper",
+  "item.map-plus-plus.scrap_of_paper.lore": "An X, and no word of what it marks"
 }
