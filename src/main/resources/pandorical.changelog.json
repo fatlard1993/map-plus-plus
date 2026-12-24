@@ -4,6 +4,9 @@
 	],
 	"group": "On your screen",
 	"versions": {
+		"1.0.24": [
+			"A piglin barters a scrap of paper once in a while: a blank map with an x on a bastion or a fortress, and no word of which."
+		],
 		"1.0.23": [
 			"The cartographer no longer tells you mob sight is never offered on an enchanting table, since a table offers it to a compass."
 		],
