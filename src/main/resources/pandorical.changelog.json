@@ -4,6 +4,9 @@
 	],
 	"group": "On your screen",
 	"versions": {
+		"1.0.26": [
+			"The cartographer's lessons say how to make each map and compass and where to put it, in plain words."
+		],
 		"1.0.25": [
 			"The minimap always says where you are, with a compass too, whose heading and distance go on a line below."
 		],
