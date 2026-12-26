@@ -12,6 +12,8 @@ A map in the slot is drawn in a screen corner, updating as you move.
 
 The compass's own needle is drawn small in the bottom-left corner of the map, so you can see which way it points without doing the arithmetic yourself.
 
+**Your coordinates are always under the map.** With a compass that has somewhere to point, the way you are facing and how far that place is go on a second line, as in `NW  120m`.
+
 **A compass with no map** gets the corner to itself: a needle rotated to where you are looking, and under it the way you are facing and the distance, as in `NW  120m`. A death compass or a lodestone you are walking back to is one bearing and one number, and the map is the part you do not need. With nothing to point at in the world you are in, nothing is drawn. A compass with Mob Sight or Block Magnet draws a radar here instead; see [Enchantments](enchantments.md).
 
 **A radar and a map share the corner.** A Mob Sight or Block Magnet radar is not hidden by a map: it moves out of the map's way, stacked past it along the screen edge (under a map at the top of the screen, over one at the bottom) or beside it, as the player chooses. The map is the overview; the radar is what is close, and how far above or below.

@@ -274,8 +274,9 @@ public class MapEquipHandler {
 				}
 			}
 
-			if (lastState == null || lastState.docked() != docked) {
-				// New, or the radar came onto the map or left it: the overlay is built again
+			if (lastState == null || lastState.docked() != docked
+					|| lastState.hasCompass() != hasCompass) {
+				// New, or the radar came onto the map or left it, or a compass did: the overlay is built again
 				dockedShown.remove(playerId);
 				showHud(player, mapIdValue, hasCompass, compassTx, compassTz, selfDecX, selfDecY, compassDecX, compassDecY, compassOffMap, docked);
 				playerStates.put(playerId, currentState);
@@ -285,8 +286,7 @@ public class MapEquipHandler {
 					new ComponentUpdate(MAP_COMPONENT_ID, buildProps(mapIdValue, hasCompass, compassTx, compassTz, selfDecX, selfDecY, compassDecX, compassDecY, compassOffMap, docked))
 				));
 				playerStates.put(playerId, currentState);
-			} else if (lastState.hasCompass() != hasCompass
-					|| !coordEqual(lastState.compassTargetX(), compassTx)
+			} else if (!coordEqual(lastState.compassTargetX(), compassTx)
 					|| !coordEqual(lastState.compassTargetZ(), compassTz)
 					|| lastState.selfDecX() != selfDecX
 					|| lastState.selfDecY() != selfDecY) {
@@ -611,6 +611,15 @@ public class MapEquipHandler {
 	 * a pixel above and below it.
 	 */
 	private static final int READOUT_HEIGHT = 11;
+	/**
+	 * And for a second line, which way and how far, with a compass. Kept whether or not it has a
+	 * place to point at just now, or a magnet finding and losing a block would jog all that is below.
+	 */
+	private static final int DISTANCE_HEIGHT = 10;
+
+	private static int readoutHeight(boolean hasCompass) {
+		return READOUT_HEIGHT + (hasCompass ? DISTANCE_HEIGHT : 0);
+	}
 
 	private static void showHud(ServerPlayer player, int mapId, boolean hasCompass,
 			double compassTx, double compassTz, byte selfDecX, byte selfDecY,
@@ -624,11 +633,11 @@ public class MapEquipHandler {
 		if (PandoricalApi.hasCapability(player, Capabilities.DECLARED_MOTION)) {
 			props.put(ComponentType.PROP_INTERP_TICKS, String.valueOf(MOB_SIGHT_GLIDE_TICKS));
 		}
-		// Taller than it is wide, by one line. The map itself stays square - the component draws
+		// Taller than it is wide, by a line or two. The map itself stays square - the component draws
 		// it at min(width, height) - and the extra height is the strip the coordinate readout sits
 		// in, under the frame instead of printed across the ground it is naming.
 		ComponentBuilder comp = new ComponentBuilder(MAP_COMPONENT_ID, ComponentType.MAP)
-			.bounds(0, 0, size, size + READOUT_HEIGHT);
+			.bounds(0, 0, size, size + readoutHeight(hasCompass));
 		props.forEach(comp::prop);
 
 		HudBuilder hud = new HudBuilder(OVERLAY_ID)
@@ -867,7 +876,7 @@ public class MapEquipHandler {
 		int offsetX = padding, offsetY = padding;
 		if (besideMap) {
 			if (MinimapPrefs.radarBeside(player)) offsetX += MinimapPrefs.size(player) + RADAR_GAP;
-			else offsetY += MinimapPrefs.size(player) + READOUT_HEIGHT + RADAR_GAP;
+			else offsetY += MinimapPrefs.size(player) + readoutHeight(true) + RADAR_GAP;
 		}
 		RadarState last = radarShown.get(playerId);
 		// The map just came or went: move now, not up to a beat late on top of it
