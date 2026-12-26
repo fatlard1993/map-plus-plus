@@ -4,6 +4,9 @@
 	],
 	"group": "On your screen",
 	"versions": {
+		"1.0.25": [
+			"The minimap always says where you are, with a compass too, whose heading and distance go on a line below."
+		],
 		"1.0.24": [
 			"A piglin barters a scrap of paper once in a while: a blank map with an x on a bastion or a fortress, and no word of which."
 		],
