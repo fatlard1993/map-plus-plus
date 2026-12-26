@@ -53,17 +53,24 @@ public final class CoordinatesAlways implements FabricClientGameTest {
 		System.out.println("[map-plus-plus test] PASSED CoordinatesAlways");
 	}
 
+	// The game can lag seconds behind while far-off land loads, so the readout gets a while to come right.
 	private static void says(ClientGameTestContext context, String when, boolean distance) {
-		context.waitTicks(40);
-		List<String> lines = context.computeOnClient(client -> {
-			HudOverlay map = HudManager.getActiveOverlays().get("map-plus-plus:minimap");
-			if (map == null) throw new AssertionError("no minimap " + when);
-			return ((MapComponent) map.componentIndex.get("minimap")).readout();
-		});
-		BlockPos at = context.computeOnClient(client -> client.player.blockPosition());
-		String where = at.getX() + "/" + at.getY() + "/" + at.getZ();
-		if (lines.stream().noneMatch(line -> line.replace(" ", "").contains(where))) throw new AssertionError(when + " the minimap does not say " + where + ", only " + lines);
-		if (lines.stream().anyMatch(line -> line.matches(".*\\dm$")) != distance) throw new AssertionError(when + " the distance is wrong: " + lines);
+		String wrong = "";
+		for (int tries = 0; tries < 30; tries++) {
+			context.waitTicks(20);
+			wrong = context.computeOnClient(client -> {
+				HudOverlay map = HudManager.getActiveOverlays().get("map-plus-plus:minimap");
+				if (map == null) return "there is no minimap";
+				List<String> lines = ((MapComponent) map.componentIndex.get("minimap")).readout();
+				BlockPos at = client.player.blockPosition();
+				String where = at.getX() + "/" + at.getY() + "/" + at.getZ();
+				if (lines.stream().noneMatch(line -> line.replace(" ", "").contains(where))) return "the minimap does not say " + where + ", only " + lines;
+				if (lines.stream().anyMatch(line -> line.matches(".*\\dm$")) != distance) return "the distance is wrong: " + lines;
+				return "";
+			});
+			if (wrong.isEmpty()) return;
+		}
+		throw new AssertionError(when + " " + wrong);
 	}
 
 	private static void slot(ServerPlayer player, int slot, ItemStack stack) {
