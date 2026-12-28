@@ -142,7 +142,7 @@ public class MapEquipHandler {
 	 * selfDecX/Y are the player's current decoration bytes on the map (for client self-identification).
 	 */
 	private record PlayerState(int mapId, boolean hasCompass, double compassTargetX, double compassTargetZ,
-			byte selfDecX, byte selfDecY, boolean docked) {}
+			byte selfDecX, byte selfDecY, String view, String sheets, boolean docked) {}
 
 	private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger("MapEquipHandler");
 
@@ -202,6 +202,7 @@ public class MapEquipHandler {
 			else hideRadar(player);
 
 			int mapIdValue = mapId.id();
+			MapId slottedId = mapId;
 
 			// Compute compass target (NaN if none)
 			double[] target = hasCompass ? computeCompassTarget(player, compassStack) : null;
@@ -213,10 +214,22 @@ public class MapEquipHandler {
 			// without depending on mc.player.getX() (which drifts when clamped at map edge).
 			byte selfDecX = 0;
 			byte selfDecY = 0;
-			byte compassDecX = 0;
-			byte compassDecY = 0;
+			int compassDecX = 0;
+			int compassDecY = 0;
 			boolean compassOffMap = false;
 			MapItemSavedData mapData = MapItem.getSavedData(mapId, player.level());
+			MapSheets sheets = null;
+			ItemStack slottedStack = mapStack;
+			MapItemSavedData slottedData = mapData;
+			if (mapData != null && PandoricalApi.hasCapability(player, Capabilities.MAP_SHEETS)) {
+				// Everything below is about the sheet the player is on, which past the slotted map's
+				// edge is the one they carry of the ground there
+				sheets = MapSheets.around(player, new MapSheets.Sheet(mapStack, mapId, mapData), MinimapPrefs.zoom(player));
+				mapStack = sheets.on().stack();
+				mapId = sheets.on().id();
+				mapIdValue = mapId.id();
+				mapData = sheets.on().data();
+			}
 			if (mapData != null) {
 				int scaleFactor = 1 << mapData.scale;
 				int rawX = (int)Math.round((player.getX() - mapData.centerX) / scaleFactor * 2.0);
@@ -233,30 +246,40 @@ public class MapEquipHandler {
 				if (!Double.isNaN(compassTx) && !Double.isNaN(compassTz)) {
 					double dx = (compassTx - mapData.centerX) / scaleFactor * 2.0;
 					double dz = (compassTz - mapData.centerZ) / scaleFactor * 2.0;
-					double furthest = Math.max(Math.abs(dx), Math.abs(dz));
-
-					compassOffMap = furthest > 127.0;
-					if (compassOffMap) {
-						dx = dx / furthest * 127.0;
-						dz = dz / furthest * 127.0;
+					if (sheets != null) {
+						compassOffMap = !sheets.shows(dx / 2 + 64, dz / 2 + 64);
+						if (compassOffMap) {
+							double[] rim = towards(selfDecX, selfDecY, dx, dz, sheets);
+							dx = rim[0];
+							dz = rim[1];
+						}
+					} else {
+						double furthest = Math.max(Math.abs(dx), Math.abs(dz));
+						compassOffMap = furthest > 127.0;
+						if (compassOffMap) {
+							dx = dx / furthest * 127.0;
+							dz = dz / furthest * 127.0;
+						}
 					}
-					compassDecX = (byte) Math.round(dx);
-					compassDecY = (byte) Math.round(dz);
+					compassDecX = (int) Math.round(dx);
+					compassDecY = (int) Math.round(dz);
 				}
 			}
 
-			PlayerState currentState = new PlayerState(mapIdValue, hasCompass, compassTx, compassTz, selfDecX, selfDecY, docked);
+			PlayerState currentState = new PlayerState(mapIdValue, hasCompass, compassTx, compassTz, selfDecX, selfDecY,
+				sheets == null ? "" : sheets.view(), sheets == null ? "" : sheets.entries(), docked);
 
 			// Tick the map, and then post it, because nothing else will.
 			if (mapData != null) {
 				// Registers the player as a carrier and keeps their position decoration current.
-				mapData.tickCarriedBy(player, mapStack, null);
+				slottedData.tickCarriedBy(player, slottedStack, null);
 
 				// The terrain scan: this is what turns fog into ground as somebody walks. It draws over a
 				// locked map as well, vanilla looking at the lock before calling it.
 				Item item = mapStack.getItem();
 				if (!mapData.locked && item instanceof MapItem mapItem) {
-					MapSlices.drawing(mapId, () -> mapItem.update(player.level(), player, mapData));
+					MapItemSavedData drawn = mapData;
+					MapSlices.drawing(mapId, () -> mapItem.update(player.level(), player, drawn));
 				}
 
 				// And the delivery, which vanilla will not do for a map kept here.
@@ -269,7 +292,8 @@ public class MapEquipHandler {
 				// once, which reads as the map filling in the instant you unequip it.
 				//
 				// Null when there is nothing new, so this costs a comparison on a still player.
-				Packet<?> update = mapData.getUpdatePacket(mapId, player);
+				// One carried in the inventory goes out by that walk.
+				Packet<?> update = slottedData.getUpdatePacket(slottedId, player);
 				if (update != null) {
 					player.connection.send(update);
 				}
@@ -279,26 +303,28 @@ public class MapEquipHandler {
 					|| lastState.hasCompass() != hasCompass) {
 				// New, or the radar came onto the map or left it, or a compass did: the overlay is built again
 				dockedShown.remove(playerId);
-				showHud(player, mapIdValue, hasCompass, compassTx, compassTz, selfDecX, selfDecY, compassDecX, compassDecY, compassOffMap, docked);
+				showHud(player, currentState, compassDecX, compassDecY, compassOffMap, sheets);
 				playerStates.put(playerId, currentState);
 			} else if (lastState.mapId() != mapIdValue) {
 				// Map changed
 				PandoricalApi.hud().update(player, OVERLAY_ID, List.of(
-					new ComponentUpdate(MAP_COMPONENT_ID, buildProps(mapIdValue, hasCompass, compassTx, compassTz, selfDecX, selfDecY, compassDecX, compassDecY, compassOffMap, docked))
+					new ComponentUpdate(MAP_COMPONENT_ID, buildProps(currentState, compassDecX, compassDecY, compassOffMap))
 				));
 				playerStates.put(playerId, currentState);
 			} else if (!coordEqual(lastState.compassTargetX(), compassTx)
 					|| !coordEqual(lastState.compassTargetZ(), compassTz)
 					|| lastState.selfDecX() != selfDecX
-					|| lastState.selfDecY() != selfDecY) {
+					|| lastState.selfDecY() != selfDecY
+					|| !lastState.view().equals(currentState.view())
+					|| !lastState.sheets().equals(currentState.sheets())) {
 				// Compass/target/position changed
 				PandoricalApi.hud().update(player, OVERLAY_ID, List.of(
-					new ComponentUpdate(MAP_COMPONENT_ID, buildProps(mapIdValue, hasCompass, compassTx, compassTz, selfDecX, selfDecY, compassDecX, compassDecY, compassOffMap, docked))
+					new ComponentUpdate(MAP_COMPONENT_ID, buildProps(currentState, compassDecX, compassDecY, compassOffMap))
 				));
 				playerStates.put(playerId, currentState);
 			}
 
-			if (docked) tickDockedRadar(player, compassStack, radarMobs, radarBlocks, compassTx, compassTz, selfDecX, selfDecY);
+			if (docked) tickDockedRadar(player, compassStack, radarMobs, radarBlocks, compassTx, compassTz, selfDecX, selfDecY, sheets);
 
 			// --- Mob Sight enchantment: scan nearby mobs and send as HUD prop ---
 			// After the overlay is shown, so the first list has a map to land on.
@@ -311,7 +337,7 @@ public class MapEquipHandler {
 				// Other players, always. Mob Sight decides whether you can see the wildlife;
 				// knowing where the people you are playing with are standing is what a shared
 				// map is for, and it should not depend on an enchantment.
-				otherPlayerDots(player, mapData, scaleFactor, dots);
+				otherPlayerDots(player, mapData, scaleFactor, sheets, dots);
 
 				if (mobSightLevel > 0) {
 					double cx = mapData.centerX;
@@ -339,7 +365,7 @@ public class MapEquipHandler {
 				}
 
 				sendDots(server, player, dots);
-				sendMarkers(server, player, mapIdValue, mapData, scaleFactor);
+				sendMarkers(server, player, mapIdValue, mapData, scaleFactor, sheets);
 			}
 		}
 		mobSightScans.clear();
@@ -418,25 +444,41 @@ public class MapEquipHandler {
 	 * the self position the server sends separately, so they can tell which dot is theirs by it
 	 * not being a dot.
 	 */
-	private static void otherPlayerDots(ServerPlayer self, MapItemSavedData mapData, int scaleFactor, Dots out) {
+	private static void otherPlayerDots(ServerPlayer self, MapItemSavedData mapData, int scaleFactor, MapSheets sheets, Dots out) {
 		double cx = mapData.centerX;
 		double cz = mapData.centerZ;
-		int range = 64 * scaleFactor;
 
 		for (ServerPlayer other : self.level().players()) {
 			// Hidden the way the locator bar hides them: a spectator is not there, and somebody
 			// who drank invisibility meant it. And anyone who asked not to be shown on maps.
 			if (other == self || other.isSpectator() || other.isInvisible()) continue;
 			if (!shownOnMaps(other)) continue;
-			if (Math.abs(other.getX() - cx) > range || Math.abs(other.getZ() - cz) > range) continue;
+			int[] at = mark(other.getX(), other.getZ(), mapData, scaleFactor, sheets);
+			if (at == null) continue;
 
-			int rawX = (int) Math.round((other.getX() - cx) / scaleFactor * 2);
-			int rawZ = (int) Math.round((other.getZ() - cz) / scaleFactor * 2);
-			byte decX = (byte) Math.max(-127, Math.min(127, rawX));
-			byte decZ = (byte) Math.max(-127, Math.min(127, rawZ));
-
-			out.add(decX, decZ, playerColor(other), "minecraft:player", other);
+			out.add(at[0], at[1], playerColor(other), "minecraft:player", other);
 		}
+	}
+
+	/** A place in map decoration units, or null when it is neither on the map nor on ground shown beside it. */
+	private static int[] mark(double x, double z, MapItemSavedData map, int scaleFactor, MapSheets sheets) {
+		double px = (x - map.centerX) / scaleFactor, pz = (z - map.centerZ) / scaleFactor;
+		if (Math.abs(px) <= 64 && Math.abs(pz) <= 64) {
+			return new int[] {(int) Math.clamp(Math.round(px * 2), -127, 127), (int) Math.clamp(Math.round(pz * 2), -127, 127)};
+		}
+		if (sheets == null || !sheets.shows(px + 64, pz + 64)) return null;
+		return new int[] {(int) Math.round(px * 2), (int) Math.round(pz * 2)};
+	}
+
+	/** Where a line from the player to a place out of view leaves the view, all in map decoration units. */
+	private static double[] towards(double selfX, double selfZ, double x, double z, MapSheets sheets) {
+		double dx = x - selfX, dz = z - selfZ;
+		double minX = (sheets.viewX() - 64) * 2 + 1, minZ = (sheets.viewZ() - 64) * 2 + 1;
+		double maxX = minX + sheets.across() * 2 - 2, maxZ = minZ + sheets.across() * 2 - 2;
+		double reach = Math.min(1, Math.min(
+			dx > 0 ? (maxX - selfX) / dx : dx < 0 ? (minX - selfX) / dx : 1,
+			dz > 0 ? (maxZ - selfZ) / dz : dz < 0 ? (minZ - selfZ) / dz : 1));
+		return new double[] {selfX + dx * Math.max(0, reach), selfZ + dz * Math.max(0, reach)};
 	}
 
 	/**
@@ -520,14 +562,14 @@ public class MapEquipHandler {
 	 * villages, whatever is published to Pandorical's markers. Pandorical has already left off what
 	 * this player may not see, a player still held at the gate seeing none.
 	 */
-	private static void sendMarkers(MinecraftServer server, ServerPlayer player, int mapId, MapItemSavedData mapData, int scaleFactor) {
+	private static void sendMarkers(MinecraftServer server, ServerPlayer player, int mapId, MapItemSavedData mapData, int scaleFactor, MapSheets sheets) {
 		UUID playerId = player.getUUID();
 		String frame = frameTag(mapId, mapData) + mapData.scale + mapData.dimension.identifier();
 		SentMarkers last = lastMarkers.get(playerId);
 		boolean sameFrame = last != null && last.frame().equals(frame);
 		if (sameFrame && Math.floorMod(server.getTickCount() + playerId.hashCode(), MARKERS_EVERY_TICKS) != 0) return;
 
-		String entries = MinimapPrefs.markers(player) ? markerEntries(player, mapData, scaleFactor) : "";
+		String entries = MinimapPrefs.markers(player) ? markerEntries(player, mapData, scaleFactor, sheets) : "";
 		if (sameFrame && last.markers().equals(entries)) return;
 		// A first list with nothing in it has nothing to clear either
 		if (last == null && entries.isEmpty()) {
@@ -541,26 +583,24 @@ public class MapEquipHandler {
 	}
 
 	/** The markers on this map, as {@link ComponentType#PROP_MAP_MARKERS} entries. */
-	private static String markerEntries(ServerPlayer player, MapItemSavedData mapData, int scaleFactor) {
+	private static String markerEntries(ServerPlayer player, MapItemSavedData mapData, int scaleFactor, MapSheets sheets) {
 		List<justfatlard.pandorical.api.MapMarker> markers;
 		try {
 			markers = PandoricalApi.maps().markersFor(player);
 		} catch (LinkageError older) {
 			return "";
 		}
-		int range = 64 * scaleFactor;
 		StringBuilder out = new StringBuilder();
 		Map<String, justfatlard.pandorical.api.MapMarker.Kind> kinds = new java.util.HashMap<>();
 		for (justfatlard.pandorical.api.MapMarker marker : markers) {
 			if (!marker.dimension().equals(mapData.dimension)) continue;
-			if (Math.abs(marker.x() - mapData.centerX) > range || Math.abs(marker.z() - mapData.centerZ) > range) continue;
+			int[] at = mark(marker.x() + 0.5, marker.z() + 0.5, mapData, scaleFactor, sheets);
+			if (at == null) continue;
 			justfatlard.pandorical.api.MapMarker.Kind kind = kinds.computeIfAbsent(marker.kind(), PandoricalApi.maps()::markerKind);
-			int decX = (int) Math.max(-127, Math.min(127, Math.round((marker.x() + 0.5 - mapData.centerX) / scaleFactor * 2)));
-			int decZ = (int) Math.max(-127, Math.min(127, Math.round((marker.z() + 0.5 - mapData.centerZ) / scaleFactor * 2)));
 			int color = marker.color() != 0 ? marker.color() : kind != null ? kind.color() : 0xFFFFFFFF;
 			String icon = kind != null && kind.icon() != null ? kind.icon() : "";
 			if (!out.isEmpty()) out.append(';');
-			out.append(decX).append(',').append(decZ).append(',').append(color).append(',').append(icon);
+			out.append(at[0]).append(',').append(at[1]).append(',').append(color).append(',').append(icon);
 		}
 		return out.toString();
 	}
@@ -586,21 +626,21 @@ public class MapEquipHandler {
 		hideRadar(player);
 	}
 
-	private static Map<String, String> buildProps(int mapId, boolean hasCompass,
-			double compassTx, double compassTz, byte selfDecX, byte selfDecY,
-			byte compassDecX, byte compassDecY, boolean offMap, boolean docked) {
+	private static Map<String, String> buildProps(PlayerState state, int compassDecX, int compassDecY, boolean offMap) {
 		Map<String, String> m = new java.util.HashMap<>();
-		m.put("map_id",       String.valueOf(mapId));
-		m.put("rotate",       String.valueOf(hasCompass));
-		m.put("compass_tx",   formatCoord(compassTx));
-		m.put("compass_tz",   formatCoord(compassTz));
-		m.put("self_dec_x",   String.valueOf(selfDecX));
-		m.put("self_dec_y",   String.valueOf(selfDecY));
+		m.put("map_id",       String.valueOf(state.mapId()));
+		m.put("rotate",       String.valueOf(state.hasCompass()));
+		m.put("compass_tx",   formatCoord(state.compassTargetX()));
+		m.put("compass_tz",   formatCoord(state.compassTargetZ()));
+		m.put("self_dec_x",   String.valueOf(state.selfDecX()));
+		m.put("self_dec_y",   String.valueOf(state.selfDecY()));
+		m.put(ComponentType.PROP_MAP_VIEW, state.view());
+		m.put(ComponentType.PROP_MAP_SHEETS, state.sheets());
 		m.put("compass_off_map", String.valueOf(offMap));
 		// The heading arrow the client lays in the corner. Ours to supply, because the texture
 		// ships in this mod and pandorical has no business knowing its name. None when the radar
 		// has that corner: its rim mark is the needle.
-		m.put("needle", docked ? "" : NEEDLE_TEXTURE);
+		m.put("needle", state.docked() ? "" : NEEDLE_TEXTURE);
 		// Stable map-coord bytes for the X marker: avoids drift when player is clamped at edge
 		m.put("compass_dec_x", String.valueOf(compassDecX));
 		m.put("compass_dec_y", String.valueOf(compassDecY));
@@ -622,14 +662,13 @@ public class MapEquipHandler {
 		return READOUT_HEIGHT + (hasCompass ? DISTANCE_HEIGHT : 0);
 	}
 
-	private static void showHud(ServerPlayer player, int mapId, boolean hasCompass,
-			double compassTx, double compassTz, byte selfDecX, byte selfDecY,
-			byte compassDecX, byte compassDecY, boolean offMap, boolean docked) {
+	private static void showHud(ServerPlayer player, PlayerState state, int compassDecX, int compassDecY, boolean offMap,
+			MapSheets sheets) {
 		int size = MinimapPrefs.size(player);
 		String anchor = MinimapPrefs.anchor(player);
 		int padding = MinimapPrefs.padding(player);
 
-		Map<String, String> props = buildProps(mapId, hasCompass, compassTx, compassTz, selfDecX, selfDecY, compassDecX, compassDecY, offMap, docked);
+		Map<String, String> props = buildProps(state, compassDecX, compassDecY, offMap);
 		props.putAll(displayProps(player));
 		if (PandoricalApi.hasCapability(player, Capabilities.DECLARED_MOTION)) {
 			props.put(ComponentType.PROP_INTERP_TICKS, String.valueOf(MOB_SIGHT_GLIDE_TICKS));
@@ -638,16 +677,16 @@ public class MapEquipHandler {
 		// it at min(width, height) - and the extra height is the strip the coordinate readout sits
 		// in, under the frame instead of printed across the ground it is naming.
 		ComponentBuilder comp = new ComponentBuilder(MAP_COMPONENT_ID, ComponentType.MAP)
-			.bounds(0, 0, size, size + readoutHeight(hasCompass));
+			.bounds(0, 0, size, size + readoutHeight(state.hasCompass()));
 		props.forEach(comp::prop);
 
 		HudBuilder hud = new HudBuilder(OVERLAY_ID)
 			.anchor(anchor)
 			.offset(padding, padding)
 			.component(comp.build());
-		if (docked) {
+		if (state.docked()) {
 			// After the map, so drawn over it. Empty until the first feed, which follows at once.
-			Dock at = dock(player, selfDecX, selfDecY, false);
+			Dock at = dock(player, state.selfDecX(), state.selfDecY(), sheets, false);
 			hud.component(new ComponentBuilder(RADAR_COMPONENT_ID, ComponentType.RADAR)
 				.bounds(at.x(), at.y(), at.disc(), at.disc())
 				.prop(ComponentType.PROP_RADAR_RANGE, String.valueOf(RADAR_RANGE))
@@ -675,7 +714,7 @@ public class MapEquipHandler {
 	 * <p>Worked out as the map component lays the map in its frame, which is
 	 * {@code MapComponent}'s 128 map pixels inside a 7-pixel border either side.
 	 */
-	private static Dock dock(ServerPlayer player, byte selfDecX, byte selfDecY, boolean wasRight) {
+	private static Dock dock(ServerPlayer player, byte selfDecX, byte selfDecY, MapSheets sheets, boolean wasRight) {
 		int size = MinimapPrefs.size(player);
 		int mapSize = Math.round(size * 128f / 142f);
 		int border = Math.max(1, (size - mapSize) / 2);
@@ -683,10 +722,13 @@ public class MapEquipHandler {
 		float perPixel = mapSize / 128f;
 		float zoom = MinimapPrefs.zoom(player);
 
-		// The arrow, in pixels from the map's top left. Zoomed in, the map follows the player and
-		// the arrow stays in the middle; otherwise it is wherever they are on the map.
+		// The arrow, in pixels from the frame's top left. A client that is not told where the view
+		// starts keeps the arrow in the middle zoomed in, and otherwise shows the whole map.
 		float ax, ay;
-		if (zoom > 1f) {
+		if (sheets != null) {
+			ax = (selfDecX / 2f + 64f - sheets.viewX()) * zoom * perPixel;
+			ay = (selfDecY / 2f + 64f - sheets.viewZ()) * zoom * perPixel;
+		} else if (zoom > 1f) {
 			ax = ay = mapSize / 2f;
 		} else {
 			ax = (selfDecX / 2f + 64f) * zoom * perPixel;
@@ -708,10 +750,10 @@ public class MapEquipHandler {
 	 * under it. Its heading and distance are in the line under the map, so it has no label.
 	 */
 	private static void tickDockedRadar(ServerPlayer player, ItemStack compass, boolean mobSight, boolean magnet,
-			double targetX, double targetZ, byte selfDecX, byte selfDecY) {
+			double targetX, double targetZ, byte selfDecX, byte selfDecY, MapSheets sheets) {
 		UUID playerId = player.getUUID();
 		DockedState last = dockedShown.get(playerId);
-		Dock at = dock(player, selfDecX, selfDecY, last != null && last.right());
+		Dock at = dock(player, selfDecX, selfDecY, sheets, last != null && last.right());
 		boolean moved = last == null || last.right() != at.right();
 		if (!moved && player.tickCount % RADAR_EVERY_TICKS != 0) return;
 
