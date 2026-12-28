@@ -252,9 +252,10 @@ public class MapEquipHandler {
 				// Registers the player as a carrier and keeps their position decoration current.
 				mapData.tickCarriedBy(player, mapStack, null);
 
-				// The terrain scan: this is what turns fog into ground as somebody walks.
+				// The terrain scan: this is what turns fog into ground as somebody walks. It draws over a
+				// locked map as well, vanilla looking at the lock before calling it.
 				Item item = mapStack.getItem();
-				if (item instanceof MapItem mapItem) {
+				if (!mapData.locked && item instanceof MapItem mapItem) {
 					MapSlices.drawing(mapId, () -> mapItem.update(player.level(), player, mapData));
 				}
 
