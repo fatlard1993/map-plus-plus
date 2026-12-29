@@ -43,9 +43,9 @@ Two extra squares on the vanilla inventory screen: one that takes a map, one tha
 
 Map++ is one of the most Pandorical-dependent mods in this suite. The slots are registered through Pandorical's player-inventory API, which patches the vanilla inventory screen to add and persist them; the minimap, the needle and the radar are Pandorical HUD overlays, pushed from the server as you move and as the map data changes.
 
-Map++ needs [Fabric API](https://modrinth.com/mod/fabric-api) and [Pandorical](https://github.com/fatlard1993/pandorical), installed on the server alongside it. **Pandorical must be installed client-side as well for any of this to appear.** Without it there are no extra slots and no minimap. No Map++ jar is needed on a client.
+Map++ needs [Fabric API](https://modrinth.com/mod/fabric-api) and [Pandorical](https://github.com/fatlard1993/pandorical), installed on the server alongside it. Players need Pandorical on their own game as well: a server running it turns away a Java game without it. It draws the extra slots and the minimap. No Map++ jar is needed on a client.
 
-Only players with Pandorical see a framed map stand up as a model, and only they get Mob Sight's radar. Everyone else sees the map lying flat, as it always did.
+Pandorical also stands a framed map up as a model, and draws Mob Sight's radar.
 
 ### Default minimap settings
 
