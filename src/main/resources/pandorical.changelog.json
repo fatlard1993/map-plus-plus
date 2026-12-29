@@ -6,7 +6,8 @@
 	"versions": {
 		"1.0.27": [
 			"A map locked with a glass pane keeps its picture in the map slot instead of being drawn over.",
-			"Near the edge of your map the minimap carries on into the next one you carry, and keeps you in the middle."
+			"Near the edge of your map the minimap carries on into the next one you carry, and keeps you in the middle.",
+			"A Scroll map leaves its copies alone when it moves, so one framed on a wall keeps its picture."
 		],
 		"1.0.26": [
 			"The cartographer's lessons say how to make each map and compass and where to put it, in plain words."
