@@ -4,7 +4,7 @@
 
 A map with something drawn on it goes in the enchanting table, which offers Scroll from its middle rows up; it is also found on books in loot and sold by librarians, for an anvil.
 
-It re-centres in place, under the same map id, so the item in your inventory is never swapped and the world does not accumulate an abandoned map every few hundred blocks. Re-centring costs the picture, since the new one starts blank and fills in as vanilla's scan catches up, so it happens as rarely as it can while still keeping you on the map: only once you are three quarters of the way to an edge, and then it puts you back in the middle with the whole width to cross before it is needed again.
+It re-centres in place, so the item in your inventory is never swapped and the world does not accumulate an abandoned map every few hundred blocks. Copies of it stay as they are: the first time a scroll map moves it becomes a map of its own, and the one framed on your wall, or in a friend's hands, keeps its place and its picture. Re-centring costs the picture, since the new one starts blank and fills in as vanilla's scan catches up, so it happens as rarely as it can while still keeping you on the map: only once you are three quarters of the way to an edge, and then it puts you back in the middle with the whole width to cross before it is needed again.
 
 **Block Magnet**, for compasses, up to level III. Use the compass on any block and it takes that block up: from then on it points to the nearest other block of the same kind, within 32 blocks.
 

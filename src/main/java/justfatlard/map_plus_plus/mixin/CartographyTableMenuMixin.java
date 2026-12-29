@@ -1,6 +1,7 @@
 package justfatlard.map_plus_plus.mixin;
 
 import justfatlard.map_plus_plus.CompassCartography;
+import justfatlard.map_plus_plus.ScrollMap;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -57,5 +58,12 @@ public abstract class CartographyTableMenuMixin {
 				menu.broadcastChanges();
 			}
 		});
+	}
+
+	/** Two of a map are two copies, neither with an id of its own. */
+	@Inject(method = "setupResultSlot", at = @At("RETURN"))
+	private void mapPlusPlus$copied(ItemStack first, ItemStack second, ItemStack result, CallbackInfo ci) {
+		ItemStack out = resultContainer.getItem(CartographyTableMenu.RESULT_SLOT);
+		if (out.getCount() > 1) ScrollMap.copied(out);
 	}
 }

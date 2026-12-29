@@ -19,6 +19,7 @@
 			"justfatlard.map_plus_plus.gametest.PiglinsBarterScraps",
 			"justfatlard.map_plus_plus.gametest.CoordinatesAlways",
 			"justfatlard.map_plus_plus.gametest.LockedMapStays",
+			"justfatlard.map_plus_plus.gametest.ScrollLeavesCopies",
 			"justfatlard.map_plus_plus.gametest.MapsJoin"
 		]
 	},
